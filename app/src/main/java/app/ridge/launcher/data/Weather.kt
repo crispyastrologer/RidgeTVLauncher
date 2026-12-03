@@ -17,13 +17,24 @@ data class WeatherReading(
     /** Today's sunrise and sunset in the place's local time, like "2026-11-30T07:42". */
     val sunrise: String? = null,
     val sunset: String? = null,
+    /** Humidity now (%), today's highest UV index, US air quality index now and dust (ug/m3); each may be missing. */
+    val humidity: Int? = null,
+    val uv: Double? = null,
+    val aqi: Int? = null,
+    val dust: Double? = null,
 ) {
+    /** The air in one word (US air quality index, as in My TV Home); "Dust" when dust is the story. */
+    val airWord: String?
+        get() = aqi?.let { a ->
+            if ((dust ?: 0.0) >= 70) "Dust" else when { a <= 50 -> "Good"; a <= 100 -> "Fair"; a <= 150 -> "Poor"; a <= 200 -> "Unhealthy"; else -> "Hazardous" }
+        }
     val sunriseTime: LocalDateTime? get() = sunrise?.let { runCatching { LocalDateTime.parse(it) }.getOrNull() }
     val sunsetTime: LocalDateTime? get() = sunset?.let { runCatching { LocalDateTime.parse(it) }.getOrNull() }
 
     fun toJson(): String = JSONObject()
         .put("t", temperature).put("code", code).put("day", isDay).put("hi", high).put("lo", low).put("at", fetchedAt)
         .put("rise", sunrise).put("set", sunset)
+        .put("rh", humidity).put("uv", uv).put("aqi", aqi).put("dust", dust)
         .toString()
 
     companion object {
@@ -32,10 +43,13 @@ data class WeatherReading(
             WeatherReading(
                 o.getDouble("t"), o.getInt("code"), o.getBoolean("day"), o.getDouble("hi"), o.getDouble("lo"), o.getLong("at"),
                 o.optString("rise").takeIf { it.isNotBlank() }, o.optString("set").takeIf { it.isNotBlank() },
+                o.number("rh")?.toInt(), o.number("uv"), o.number("aqi")?.toInt(), o.number("dust"),
             )
         }.getOrNull()
     }
 }
+
+private fun JSONObject.number(key: String): Double? = if (has(key) && !isNull(key)) getDouble(key) else null
 
 /** A place search result, shown as "Name, Region, Country". */
 data class PlaceResult(val name: String, val region: String?, val country: String?, val latitude: Double, val longitude: Double) {
@@ -115,10 +129,15 @@ object OpenMeteo {
     fun forecast(place: Place): WeatherReading {
         val o = get(
             "https://api.open-meteo.com/v1/forecast?latitude=${place.latitude}&longitude=${place.longitude}" +
-                "&current=temperature_2m,weather_code,is_day&daily=temperature_2m_max,temperature_2m_min,sunrise,sunset&timezone=auto&forecast_days=1",
+                "&current=temperature_2m,weather_code,is_day,relative_humidity_2m&daily=temperature_2m_max,temperature_2m_min,sunrise,sunset,uv_index_max&timezone=auto&forecast_days=1",
         )
         val now = o.getJSONObject("current")
         val daily = o.getJSONObject("daily")
+        // Air quality is a second service; the weather still shows without it.
+        val air = runCatching {
+            get("https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${place.latitude}&longitude=${place.longitude}&current=us_aqi,dust")
+                .getJSONObject("current")
+        }.getOrNull()
         return WeatherReading(
             temperature = now.getDouble("temperature_2m"),
             code = now.getInt("weather_code"),
@@ -128,6 +147,10 @@ object OpenMeteo {
             fetchedAt = System.currentTimeMillis(),
             sunrise = daily.optJSONArray("sunrise")?.optString(0)?.takeIf { it.isNotBlank() },
             sunset = daily.optJSONArray("sunset")?.optString(0)?.takeIf { it.isNotBlank() },
+            humidity = now.number("relative_humidity_2m")?.toInt(),
+            uv = daily.optJSONArray("uv_index_max")?.optDouble(0)?.takeIf { !it.isNaN() },
+            aqi = air?.number("us_aqi")?.toInt(),
+            dust = air?.number("dust"),
         )
     }
 }

@@ -57,7 +57,49 @@ def round_mask(n):
     return m.resize((n, n), Image.LANCZOS)
 
 
-def round_icon(path):
+# Logos that look better as a plain circle of the logo's own colour with a white play button, drawn the
+# same way so the two buttons match: Stremio (its diamond's purple-to-blue, sampled from the logo) and
+# YouTube (its red).
+FILL_LOGO = {'stremio': 0.66, 'Youtube': 0.86}
+PLAY = 0.30   # the play triangle's height, as a share of the circle
+
+
+def play_icon(path, fill_logo):
+    """A circle filled with the logo's colours (top to bottom) and a white, slightly rounded play triangle."""
+    t = np.asarray(Image.open(path).convert('RGB')).astype(np.float32)
+    h, w, _ = t.shape
+    col = (t[:, :8].mean(axis=1) + t[:, -8:].mean(axis=1)) / 2
+    diff = np.sqrt(((t - col[:, None, :]) ** 2).sum(axis=2)) / 441
+    ys, xs = np.where(diff > 0.16)
+    cy, cx = (ys.min() + ys.max()) / 2, (xs.min() + xs.max()) / 2
+    side = fill_logo * min(xs.max() - xs.min(), ys.max() - ys.min())
+    # The logo's own colour down its middle, skipping the white play button: a vertical gradient.
+    x0, x1 = int(cx - side * .06), int(cx + side * .06)   # the logo's centre line stays inside its shape
+    rows = []
+    for y in np.linspace(cy - side * .42, cy + side * .42, 16):
+        strip = t[int(y), x0:x1]
+        strip = strip[strip.min(axis=1) < 200]   # not white
+        rows.append(strip.mean(axis=0) if len(strip) else rows[-1] if rows else np.array([0, 0, 0]))
+    # A clean two-colour gradient from the logo's top colour to its bottom colour (no banding).
+    top, bottom = np.mean(rows[:3], axis=0), np.mean(rows[-3:], axis=0)
+    S = PX * 4
+    ramp = np.linspace(0, 1, S)[:, None]
+    column = (top[None, :] * (1 - ramp) + bottom[None, :] * ramp).astype(np.uint8)
+    grad = Image.fromarray(np.repeat(column[:, None, :], S, axis=1), 'RGB')
+    d = ImageDraw.Draw(grad)
+    hgt = S * PLAY
+    wid = hgt * 0.87
+    ox = S / 2 + wid * 0.08   # optical centre: nudge right
+    pts = [(ox - wid / 2, S / 2 - hgt / 2), (ox + wid / 2, S / 2), (ox - wid / 2, S / 2 + hgt / 2)]
+    d.polygon(pts, fill=(255, 255, 255))
+    d.line(pts + [pts[0], pts[1]], fill=(255, 255, 255), width=round(S * 0.022), joint='curve')   # rounded corners
+    img = grad.resize((PX, PX), Image.LANCZOS).convert('RGBA')
+    out = Image.new('RGBA', (PX, PX))
+    out.paste(img, (0, 0), round_mask(PX))
+    return out
+
+
+def round_icon(path, fill_logo=None):
     t = np.asarray(Image.open(path).convert('RGB')).astype(np.float32)
     h, w, _ = t.shape
     col = (t[:, :8].mean(axis=1) + t[:, -8:].mean(axis=1)) / 2  # the tile's vertical gradient
@@ -66,6 +108,13 @@ def round_icon(path):
     ys, xs = np.where(alpha > 0.5)
     y0, y1, x0, x1 = ys.min(), ys.max(), xs.min(), xs.max()
     cy, cx = (y0 + y1) / 2, (x0 + x1) / 2
+    if fill_logo:
+        side = fill_logo * min(x1 - x0, y1 - y0)
+        box = (round(cx - side / 2), round(cy - side / 2), round(cx + side / 2), round(cy + side / 2))
+        square = Image.fromarray(t.astype(np.uint8), 'RGB').crop(box).resize((PX, PX), Image.LANCZOS).convert('RGBA')
+        out = Image.new('RGBA', (PX, PX))
+        out.paste(square, (0, 0), round_mask(PX))
+        return out
     k = (PX * FILL / 2) / max(np.hypot(x1 - x0, y1 - y0) / 2, 1) * 1.25
     k = min(k, PX * 0.78 / max(x1 - x0, y1 - y0))
     logo = Image.fromarray(np.dstack([t, alpha * 255]).astype(np.uint8), 'RGBA').resize((round(w * k), round(h * k)), Image.LANCZOS)
@@ -86,7 +135,8 @@ def main():
             print('missing', name)
             continue
         file = name.lower() + '.png'
-        round_icon(src).save(os.path.join(OUT, file), optimize=True)
+        icon = play_icon(src, FILL_LOGO[name]) if name in FILL_LOGO else round_icon(src)
+        icon.save(os.path.join(OUT, file), optimize=True)
         lines += [f'{p} {file}' for p in pkgs]
     with open(os.path.join(OUT, 'map.txt'), 'w', encoding='utf-8', newline='\n') as f:
         f.write('\n'.join(lines) + '\n')
