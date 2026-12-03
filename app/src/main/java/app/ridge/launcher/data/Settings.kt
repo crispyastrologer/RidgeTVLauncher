@@ -48,6 +48,8 @@ data class LauncherSettings(
     val recordingPaused: Boolean = false,
     /** False until the first-run walkthrough is finished or skipped. */
     val firstRunDone: Boolean = false,
+    /** The dock's frosted glass bar: 0 clear (no bar), 1 light, 2 medium, 3 strong blur and tint. */
+    val dockFrost: Int = 2,
 ) {
     val activeProfile: Profile get() = profiles.firstOrNull { it.id == activeProfileId } ?: profiles.first()
     val weatherActive: Boolean get() = showWeather && place != null
@@ -82,6 +84,8 @@ private object Keys {
     val musicHours = androidx.datastore.preferences.core.intPreferencesKey("music_hours")
     val recordingPaused = booleanPreferencesKey("recording_paused")
     val firstRunDone = booleanPreferencesKey("first_run_done")
+    val dockFrost = androidx.datastore.preferences.core.intPreferencesKey("dock_frost")
+    val dockFrosted = booleanPreferencesKey("dock_frosted")   // before frost levels: on became medium
 }
 
 class SettingsRepository(private val context: Context) {
@@ -122,6 +126,7 @@ class SettingsRepository(private val context: Context) {
             recordingPaused = p[Keys.recordingPaused] ?: defaults.recordingPaused,
             // Households set up before the walkthrough existed already have profiles saved: skip it for them.
             firstRunDone = p[Keys.firstRunDone] ?: (p[Keys.profiles] != null),
+            dockFrost = p[Keys.dockFrost] ?: p[Keys.dockFrosted]?.let { if (it) 2 else 0 } ?: defaults.dockFrost,
         )
     }
 
@@ -144,6 +149,7 @@ class SettingsRepository(private val context: Context) {
         p[Keys.musicHours] = s.musicHours
         p[Keys.recordingPaused] = s.recordingPaused
         p[Keys.firstRunDone] = s.firstRunDone
+        p[Keys.dockFrost] = s.dockFrost
     }
 
     private fun encodeProfiles(list: List<Profile>): String =

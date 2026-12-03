@@ -21,8 +21,8 @@ android {
         applicationId = "app.ridge.launcher"
         minSdk = 30
         targetSdk = 35
-        versionCode = 3
-        versionName = "1.1.0"
+        versionCode = 5
+        versionName = "1.2.0"
     }
 
     signingConfigs {

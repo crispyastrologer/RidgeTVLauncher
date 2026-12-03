@@ -27,7 +27,7 @@ data class Track(
 )
 
 /**
- * The music card (from My TV Home): follows what Spotify or YouTube Music has playing or paused, and sends
+ * From alexandre-farah's Ridge 1.2.0. The music card: follows what Spotify or YouTube Music has playing or paused, and sends
  * previous / play-pause / next to it. Uses the media access Keep watching already has ([MediaListener]).
  * Only runs while Ridge is on screen; call [start] and [stop] on the main thread.
  */
@@ -134,6 +134,10 @@ class NowPlaying(context: Context) {
         val APPS = mapOf(
             "com.spotify.tv.android" to "Spotify",
             "com.google.android.youtube.tvmusic" to "YouTube Music",
+            "com.amazon.music.tv" to "Amazon Music",
+            "com.apple.android.music" to "Apple Music",
+            "deezer.android.tv" to "Deezer",
+            "com.aspiro.tidal" to "Tidal",
         )
     }
 }

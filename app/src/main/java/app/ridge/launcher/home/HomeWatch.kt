@@ -4,13 +4,16 @@ import android.accessibilityservice.AccessibilityService
 import android.content.ComponentName
 import android.content.Intent
 import android.os.SystemClock
+import android.view.KeyEvent
 import android.view.accessibility.AccessibilityEvent
 import app.ridge.launcher.HomeActivity
 
 /**
  * Google TV sends the remote's Home button to its own home screen, whatever app holds the Home role.
- * This watch sees that home screen come forward and puts Ridge in front instead. It reads only which
- * window opened (package and class), never what is on screen.
+ * This watch catches the Home button itself and opens Ridge, so Google's home never flashes up (idea from
+ * alexandre-farah's Ridge 1.2.0). Every other button passes straight through, untouched and unrecorded.
+ * It also still jumps over Google's home if that comes forward some other way. It sees button presses
+ * and which window opened (package and class), never what is on screen.
  *
  * Switched on once over ADB (see docs/SPEC.md, "Home button"):
  * `adb shell settings put secure enabled_accessibility_services app.ridge.launcher/app.ridge.launcher.home.HomeWatch`
@@ -26,7 +29,18 @@ class HomeWatch : AccessibilityService() {
         // Google's home can report its window more than once per press; jump once.
         val now = SystemClock.elapsedRealtime()
         if (now - lastJump < 800) return
-        lastJump = now
+        openRidge()
+    }
+
+    override fun onKeyEvent(event: KeyEvent): Boolean {
+        if (event.keyCode != KeyEvent.KEYCODE_HOME) return false   // every other button passes through
+        if (event.action == KeyEvent.ACTION_UP) openRidge()
+        return true
+    }
+
+    /** Opens Ridge as a Home press would: Ridge resets to the dock. */
+    private fun openRidge() {
+        lastJump = SystemClock.elapsedRealtime()
         val intent = Intent(Intent.ACTION_MAIN)
             .addCategory(Intent.CATEGORY_HOME)
             .setComponent(ComponentName(this, HomeActivity::class.java))

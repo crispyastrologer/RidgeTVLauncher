@@ -3,6 +3,9 @@ package app.ridge.launcher
 import app.ridge.launcher.media.MusicMode
 import app.ridge.launcher.home.HomeWatch
 import app.ridge.launcher.setup.SelfSetup
+import app.ridge.launcher.media.NowPlaying
+import app.ridge.launcher.data.Suggestion
+import app.ridge.launcher.data.Suggestions
 import android.app.ActivityOptions
 import android.app.Application
 import android.content.Intent
@@ -71,6 +74,13 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
     /** The next episode of anything the active profile finished in the last 30 days (TVmaze). */
     val upNext: StateFlow<List<UpNextItem>> = _upNext.asStateFlow()
 
+    /** What a music app is playing or has paused, for the music card (follows sessions while Ridge is in front). */
+    val nowPlaying = NowPlaying(getApplication())
+
+    private val _suggestions = MutableStateFlow<List<Suggestion>>(emptyList())
+    /** What apps post to Android TV: their continue-watching rows and suggestions (needs READ_TV_LISTINGS). */
+    val suggestions: StateFlow<List<Suggestion>> = _suggestions.asStateFlow()
+
     private val _artFallback = MutableStateFlow<Map<String, String>>(emptyMap())
     /** Episode pictures for history items whose app sent none (iPlayer), by title. */
     val artFallback: StateFlow<Map<String, String>> = _artFallback.asStateFlow()
@@ -113,6 +123,12 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
     private var weatherJob: kotlinx.coroutines.Job? = null
 
     fun refreshApps() {
+        viewModelScope.launch(Dispatchers.IO) {
+            val rows = Suggestions.load(getApplication())
+            _suggestions.value = rows
+            // Then swap posters for wide pictures where an IMDb id lets Ridge find one (Stremio's rows).
+            _suggestions.value = Suggestions.widen(rows)
+        }
         viewModelScope.launch(Dispatchers.Default) {
             val fresh = Apps.load(getApplication())
             // Same apps, same objects (from the cache): don't redraw the home screen for nothing.
@@ -144,6 +160,11 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
         val profile = settings.value?.activeProfileId ?: return
         if (apps.value.firstOrNull { it.packageName == packageName }?.isMusic == true) return
         viewModelScope.launch(Dispatchers.IO) { history.upsert(HistoryItem.opened(profile, packageName, System.currentTimeMillis())) }
+    }
+
+    /** Opens a suggestion through its own link (held to the app that posted it), or else just the app. */
+    fun openSuggestion(item: Suggestion) {
+        if (!Suggestions.open(getApplication(), item)) launch(item.packageName)
     }
 
     /** Takes one card off Keep watching (long press on the card). */

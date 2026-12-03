@@ -2,5 +2,5 @@
 <resources>
     <string name="app_name">Ridge</string>
     <string name="home_watch_label">Ridge Home button</string>
-    <string name="home_watch_description">Makes the remote\'s Home button open Ridge. It only notices when the TV\'s own home screen opens and reads nothing on screen.</string>
+    <string name="home_watch_description">Makes the remote\'s Home button open Ridge. It only acts on the Home button and on the TV\'s own home screen opening, and reads nothing on screen.</string>
 </resources>

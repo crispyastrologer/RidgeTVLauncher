@@ -108,6 +108,23 @@ import app.ridge.launcher.data.LauncherSettings
 import kotlinx.coroutines.delay
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
+import androidx.compose.animation.core.animateIntAsState
+import androidx.compose.ui.composed
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.graphics.rememberGraphicsLayer
+import androidx.compose.ui.graphics.layer.GraphicsLayer
+import androidx.compose.ui.graphics.layer.drawLayer
+import androidx.compose.ui.graphics.BlurEffect
+import androidx.compose.ui.graphics.TileMode
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.drawscope.translate
 
 @Composable
 fun rememberNow(): LocalDateTime {
@@ -165,6 +182,12 @@ fun HomeScreen(
     onLaunch: (String) -> Unit,
     onResume: (HistoryItem) -> Unit,
     upNext: List<UpNextItem>,
+    suggestions: List<app.ridge.launcher.data.Suggestion>,
+    onOpenSuggestion: (app.ridge.launcher.data.Suggestion) -> Unit,
+    track: app.ridge.launcher.media.Track?,
+    onPrevious: () -> Unit,
+    onPlayPause: () -> Unit,
+    onNext: () -> Unit,
     artFallback: Map<String, String>,
     onOpenUpNext: (UpNextItem) -> Unit,
     onSwitchProfile: (String) -> Unit,
@@ -182,7 +205,14 @@ fun HomeScreen(
     val firstCard = remember { FocusRequester() }
     val appRequesters = remember(dock.size) { List(dock.size) { FocusRequester() } }
     val topRow = remember { FocusRequester() }
+    val wallLayer = rememberGraphicsLayer()
+    val blurLayer = rememberGraphicsLayer()
+    val wallTopLeft = remember { mutableStateOf(Offset.Zero) }
+    // The frosted dock bar blurs a still snapshot of the wallpaper, not the live one: blurring a wallpaper
+    // that animates (rain, snow) on every frame kept the TV's processor at about 80%.
+    var backdrop by remember { mutableStateOf<ImageBitmap?>(null) }
     val musicCaption = remember { FocusRequester() }
+    val playButton = remember { FocusRequester() }
     val now = rememberNow()
     // The last song played, for a while after it stops ("Continue listening", Settings > Keep watching).
     val musicApps = remember(apps) { apps.filter { it.isMusic }.map { it.packageName }.toSet() }
@@ -264,6 +294,14 @@ fun HomeScreen(
     val sunAlpha by animateFloatAsState(sunAlphaTarget, tween(1200), label = "sunAlpha")
     val scene = Scenes.byId(settings.wallpaper)
     val night by animateFloatAsState(if (condition?.night == true) 1f else 0f, tween(1500), label = "night")
+    LaunchedEffect(settings.wallpaper, photo?.asset, condition, settings.dockFrost, night > .5f) {
+        if (settings.dockFrost == 0) { backdrop = null; return@LaunchedEffect }
+        while (true) {
+            delay(1600)   // after cross-fades settle
+            runCatching { if (wallLayer.size.width > 0) backdrop = wallLayer.toImageBitmap() }
+            delay(120_000)   // and now and then, for slow changes (the sun moving, a new photo hour)
+        }
+    }
 
     Box(
         Modifier
@@ -281,6 +319,16 @@ fun HomeScreen(
                 .graphicsLayer { translationY = -lift * progress },
         ) {
             Box(Modifier.fillMaxWidth().height(1080.px)) {
+                // The wallpaper, recorded as a layer the frosted dock bar draws blurred behind itself.
+                Box(
+                    Modifier
+                        .fillMaxSize()
+                        .onGloballyPositioned { wallTopLeft.value = it.positionInRoot() }
+                        .drawWithContent {
+                            wallLayer.record { this@drawWithContent.drawContent() }
+                            drawLayer(wallLayer)
+                        },
+                ) {
                 if (photo != null) {
                     // The photo already shows the sky, so only weather in the air plays on top of it.
                     val context = LocalContext.current
@@ -324,8 +372,14 @@ fun HomeScreen(
                         BigClock(formatTime(now, settings.clock24), font = settings.clockFont)
                     }
                 }
+                }
                 DotGrid()
-                lastMusic?.let { item ->
+                if (track != null) {
+                    // Live music: the card, kept clear of the dock whatever height the photo puts the clock at.
+                    Box(Modifier.fillMaxWidth().padding(top = clockBottom.coerceAtMost(660).px), contentAlignment = Alignment.TopCenter) {
+                        MusicCard(track, playButton, up = topRow, down = dockGroup, onPrevious, onPlayPause, onNext)
+                    }
+                } else lastMusic?.let { item ->
                     Box(Modifier.fillMaxWidth().padding(top = clockBottom.px), contentAlignment = Alignment.TopCenter) {
                         MusicCaption(
                             item = item,
@@ -340,7 +394,7 @@ fun HomeScreen(
                 Header(
                     date = now.format(DateTimeFormatter.ofPattern("EEE d MMM")),
                     place = settings.place?.name?.takeIf { settings.weatherActive },
-                    weatherLine = weather?.takeIf { settings.weatherActive }?.let { weatherLine(it, settings.fahrenheit) },
+                    reading = weather?.takeIf { settings.weatherActive },
                     settings = settings,
                     gearRequester = gearRequester,
                     topRowRequester = topRow,
@@ -355,8 +409,10 @@ fun HomeScreen(
                     verticalArrangement = Arrangement.spacedBy(18.px),
                 ) {
                     Row(
-                        Modifier.focusRequester(dockGroup).focusRestorer().focusGroup(),
-                        horizontalArrangement = Arrangement.spacedBy(40.px),
+                        Modifier
+                            .then(if (settings.dockFrost > 0) Modifier.dockBar(settings.dockFrost, backdrop, blurLayer, wallTopLeft) else Modifier)
+                            .focusRequester(dockGroup).focusRestorer().focusGroup(),
+                        horizontalArrangement = Arrangement.spacedBy(if (settings.dockFrost > 0) 28.px else 40.px),
                     ) {
                         dock.forEachIndexed { i, app ->
                             DockApp(
@@ -368,7 +424,7 @@ fun HomeScreen(
                                     .focusProperties {
                                         left = if (i > 0) appRequesters[i - 1] else FocusRequester.Cancel
                                         right = if (i < dock.lastIndex) appRequesters[i + 1] else FocusRequester.Cancel
-                                        up = if (lastMusic != null) musicCaption else topRow
+                                        up = when { track != null -> playButton; lastMusic != null -> musicCaption; else -> topRow }
                                     },
                                 onFocus = { selected.value = app.packageName },
                                 onClick = { onLaunch(app.packageName) },
@@ -388,6 +444,8 @@ fun HomeScreen(
                 apps = apps,
                 history = history,
                 upNext = upNext,
+                suggestions = suggestions,
+                onOpenSuggestion = onOpenSuggestion,
                 artFallback = artFallback,
                 now = now,
                 settings = settings,
@@ -433,7 +491,7 @@ private fun shelfWord(app: LaunchableApp?) = if (app?.isMusic == true) "Keep lis
 private fun Header(
     date: String,
     place: String?,
-    weatherLine: String?,
+    reading: WeatherReading?,
     settings: LauncherSettings,
     gearRequester: FocusRequester,
     topRowRequester: FocusRequester,
@@ -447,15 +505,18 @@ private fun Header(
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.Top,
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(10.px)) {
-            Mono(date, 22)
+        // Short lines only: the clock can start at about x 420, so nothing here runs past about x 400.
+        Column(verticalArrangement = Arrangement.spacedBy(12.px)) {
             if (place != null) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(18.px)) {
                     Box(Modifier.size(10.px).clip(CircleShape).background(Ink.Accent))
-                    Mono(place, 22)
+                    // The town only ("Lisbon"), then the date.
+                    Mono(place.substringBefore(',').trim() + " · " + date, 22)
                 }
+            } else {
+                Mono(date, 22)
             }
-            if (weatherLine != null) Mono(weatherLine, 20, color = Ink.Grey)
+            if (reading != null) WeatherLines(reading, settings.fahrenheit)
         }
         Row(
             Modifier
@@ -548,17 +609,22 @@ private fun DockApp(
     val source = remember { MutableInteractionSource() }
     val focused by source.collectIsFocusedAsState()
     LaunchedEffect(focused) { if (focused) { focusLog("dock ${app.label}"); onFocus() } }
-    val scale by animateFloatAsState(if (focused) 1.14f else 1f, tween(160), label = "dockScale")
+    val scale by animateFloatAsState(if (focused) 1.18f else 1f, tween(180), label = "dockScale")
+    // Icons stay round; the focused one gets a white edge and a soft accent glow that follow the circle.
+    val glow by animateFloatAsState(if (focused) 1f else 0f, tween(220), label = "dockGlow")
+    val shape = RoundedCornerShape(percent = 50)
     Column(
         Modifier.width(128.px),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(14.px),
+        verticalArrangement = Arrangement.spacedBy(10.px),
     ) {
         Box(
             modifier
                 .size(112.px)
                 .graphicsLayer { scaleX = scale; scaleY = scale }
-                .border(if (focused) 6.px else 1.px, if (focused) Ink.Accent.copy(alpha = .9f) else Ink.Line, CircleShape)
+                .focusGlow(glow, shape)
+                // No outline at rest; a white edge only on the focused app.
+                .then(if (focused) Modifier.border(3.px, Ink.Paper, shape) else Modifier)
                 .onPreviewKeyEvent { e ->
                     when {
                         e.type != KeyEventType.KeyDown -> false
@@ -568,12 +634,13 @@ private fun DockApp(
                     }
                 }
                 .clickable(interactionSource = source, indication = null, onClick = onClick)
-                .padding(if (focused) 6.px else 1.px)
-                .clip(CircleShape)
-                .background(iconBackground(focused)),
+                .padding(if (focused) 3.px else 0.px)
+                .clip(shape)
+                .background(iconBackground(false)),
         ) {
-            AppIcon(app, Modifier.fillMaxSize(), onLight = focused)
+            AppIcon(app, Modifier.fillMaxSize())
         }
+        Spacer(Modifier.height(14.px))
         Mono(
             app.label,
             15,
@@ -581,24 +648,98 @@ private fun DockApp(
             color = if (focused) Ink.Paper else Color.Transparent,
             tracking = 1.5,
         )
+        Box(Modifier.size(6.px).clip(CircleShape).background(if (focused) Ink.Paper else Color.Transparent))
+    }
+}
+
+/**
+ * The frosted dock bar behind the icons: the wallpaper behind it, blurred (from the recorded [wall] layer,
+ * lined up with the real one), under a light tint and a fine edge. [level] 1 to 3 sets how much blur and
+ * tint. It reaches from just above the icons to just below them, so the focused app's name sits under it.
+ * Blur needs Android 12; on Android 11 the bar is tint only.
+ */
+private fun Modifier.dockBar(level: Int, wall: ImageBitmap?, blur: GraphicsLayer, wallTopLeft: State<Offset>): Modifier = composed {
+    val unit = LocalUnit.current
+    val density = LocalDensity.current
+    var myTopLeft by remember { mutableStateOf(Offset.Zero) }
+    val (blurDp, tintTop, tintBottom) = when (level) {
+        1 -> Triple(14f, 0x1FFFFFFF, 0x0FFFFFFF)
+        3 -> Triple(48f, 0x4DFFFFFF, 0x2EFFFFFF)
+        else -> Triple(28f, 0x33FFFFFF, 0x1AFFFFFF)
+    }
+    onGloballyPositioned { myTopLeft = it.positionInRoot() }.drawBehind {
+        fun px(v: Float) = with(density) { (v * unit).dp.toPx() }
+        val top = -px(22f)
+        val bottom = px(112f + 22f)
+        val left = -px(26f)
+        val right = size.width + px(26f)
+        val r = CornerRadius(px(44f))
+        val barSize = Size(right - left, bottom - top)
+        val shape = Path().apply { addRoundRect(androidx.compose.ui.geometry.RoundRect(left, top, right, bottom, r)) }
+        // The wallpaper right behind the bar (a still snapshot), blurred.
+        if (wall != null) {
+            val radius = px(blurDp)
+            blur.renderEffect = BlurEffect(radius, radius, TileMode.Clamp)
+            blur.record(androidx.compose.ui.unit.IntSize(wall.width, wall.height)) { drawImage(wall) }
+            val shift = wallTopLeft.value - myTopLeft
+            clipPath(shape) { translate(shift.x, shift.y) { drawLayer(blur) } }
+        }
+        drawRoundRect(
+            Brush.verticalGradient(listOf(Color(tintTop.toLong() and 0xFFFFFFFFL), Color(tintBottom.toLong() and 0xFFFFFFFFL)), startY = top, endY = bottom),
+            topLeft = Offset(left, top), size = barSize, cornerRadius = r,
+        )
+        drawRoundRect(Color(0x33FFFFFF), topLeft = Offset(left, top), size = barSize, cornerRadius = r, style = Stroke(width = px(1.5f)))
+    }
+}
+
+/** A soft glow in the accent colour around the focused dock app, fading in with [amount]. */
+private fun Modifier.focusGlow(amount: Float, shape: RoundedCornerShape): Modifier = composed {
+    val unit = LocalUnit.current
+    val density = LocalDensity.current
+    val accent = Ink.Accent
+    drawBehind {
+        if (amount <= 0f) return@drawBehind
+        val outline = shape.createOutline(size, layoutDirection, this)
+        val path = android.graphics.Path().apply {
+            val rect = outline.bounds
+            val radius = shape.topStart.toPx(size, this@drawBehind)
+            addRoundRect(rect.left, rect.top, rect.right, rect.bottom, radius, radius, android.graphics.Path.Direction.CW)
+        }
+        drawIntoCanvas { canvas ->
+            // Refined, not neon: a faint wide halo that is mostly white with a hint of the accent, then a soft
+            // white light hugging the edge.
+            val tinted = androidx.compose.ui.graphics.lerp(accent, Color.White, .6f)
+            for ((blurDp, colour) in listOf(40f to tinted.copy(alpha = .38f), 12f to Color.White.copy(alpha = .30f))) {
+                val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+                    color = colour.copy(alpha = colour.alpha * amount).toArgb()
+                    maskFilter = android.graphics.BlurMaskFilter(with(density) { (blurDp * unit).dp.toPx() }, android.graphics.BlurMaskFilter.Blur.OUTER)
+                }
+                canvas.nativeCanvas.drawPath(path, paint)
+            }
+        }
     }
 }
 
 @Composable
 private fun Hint(up: Boolean, text: String) {
     val shape = RoundedCornerShape(percent = 50)
-    Row(
-        Modifier
-            .padding(top = 8.px)
-            .height(48.px)
-            .clip(shape)
-            .border(1.px, Ink.LineSoft, shape)
-            .padding(horizontal = 22.px),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(14.px),
-    ) {
-        Chevron(up, Modifier.size(18.px))
-        Mono(text, 17, color = Ink.Grey)
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.width(320.px).height(1.px).background(Ink.LineSoft))
+        Row(
+            Modifier
+                .padding(horizontal = 18.px)
+                .height(48.px)
+                .clip(shape)
+                .background(Color(0x330A0A0A))
+                .border(1.px, Ink.LineSoft, shape)
+                .padding(horizontal = 22.px),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(14.px),
+        ) {
+            Chevron(up, Modifier.size(18.px))
+            Mono(text, 17, color = Ink.Grey)
+        }
+        Box(Modifier.width(320.px).height(1.px).background(Ink.LineSoft))
     }
 }
 
@@ -731,7 +872,8 @@ private fun HistoryCard(card: ShelfCard, app: LaunchableApp?, modifier: Modifier
         ) {
             val a = art
             if (a != null) {
-                Image(a, contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                // Upright posters (from apps' rows) are shown whole on the card's dark background.
+                Image(a, contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = if (a.height > a.width) ContentScale.Fit else ContentScale.Crop)
                 // Keeps the app name and progress bar readable on bright artwork.
                 Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0x55000000), Color.Transparent, Color(0x99000000)))))
             } else if (app != null) {
@@ -799,6 +941,8 @@ private fun ShelfArea(
     apps: List<LaunchableApp>,
     history: List<HistoryItem>,
     upNext: List<UpNextItem>,
+    suggestions: List<app.ridge.launcher.data.Suggestion>,
+    onOpenSuggestion: (app.ridge.launcher.data.Suggestion) -> Unit,
     artFallback: Map<String, String>,
     now: LocalDateTime,
     settings: LauncherSettings,
@@ -817,8 +961,12 @@ private fun ShelfArea(
     val shows = { pkg: String ->
         pkg !in settings.hiddenApps && (if (selectedApp != null) pkg == selectedApp.packageName else pkg !in music)
     }
-    // Dock apps that have never told Ridge what they play get a plain "opened" card instead.
-    val watched = remember(history) { history.filter { !it.isOpened }.map { it.packageName }.toSet() }
+    // What apps post to Android TV themselves: "continue" rows (part-watched, from the app) and suggestions.
+    val continuing = suggestions.filter { it.kind == app.ridge.launcher.data.Suggestion.Kind.Continue && shows(it.packageName) }
+    // Dock apps that have never told Ridge what they play (and post no continue row) get a plain "opened" card.
+    val watched = remember(history, suggestions) {
+        history.filter { !it.isOpened }.map { it.packageName }.toSet() + continuing.map { it.packageName }
+    }
     val dockPkgs = remember(dock) { dock.map { it.packageName }.toSet() }
     val cards = (
         history.filter { it.isOpened && it.packageName in dockPkgs && it.packageName !in watched && shows(it.packageName) }.map { item ->
@@ -863,13 +1011,37 @@ private fun ShelfArea(
                 remove = { onRemoveCard(next.packageName, next.show) },
             )
         }
-    ).sortedByDescending { it.updatedAt }.take(8)
+    ).sortedByDescending { it.updatedAt }
+    // The apps' own continue rows come after Ridge's own history (skipping anything Ridge already has);
+    // with an app selected, its suggestions follow ("For you", its playlists).
+    // Same show, slightly different names ("The Body" / "THE BODY:") count as the same card.
+    fun same(title: String) = title.lowercase().filter { it.isLetterOrDigit() }
+    val known = cards.map { it.packageName to same(it.title) }.toMutableSet()
+    fun card(s: app.ridge.launcher.data.Suggestion, meta: String) = ShelfCard(
+        key = "s/${s.source}/${s.kind}/${s.title}",
+        packageName = s.packageName,
+        title = s.title,
+        meta = meta,
+        artPath = s.wideArt ?: s.art,
+        progress = s.progress,
+        badge = null,
+        updatedAt = 0L,
+        open = { onOpenSuggestion(s) },
+        remove = {},   // the app's own row: it decides what's on it
+    )
+    val fromApps = (continuing.map { it to it.detail.ifBlank { "Continue watching" } } +
+        (if (selectedApp == null) emptyList() else suggestions
+            .filter { it.packageName == selectedApp.packageName && it.kind != app.ridge.launcher.data.Suggestion.Kind.Continue }
+            .map { it to it.list.ifBlank { "For you" } }))
+        .filter { (s, _) -> known.add(s.packageName to same(s.title)) }   // also drops repeats between the app's rows
+        .map { (s, meta) -> card(s, meta) }
+    val allCards = (cards.take(8) + fromApps).distinctBy { it.key }.take(12)
     Shelf(
         modifier = modifier,
         title = shelfWord(selectedApp),
         scope = selectedApp?.let { "In ${it.label}" } ?: "All apps",
         who = settings.activeProfile.name,
-        cards = cards,
+        cards = allCards,
         appsByPkg = appsByPkg,
         emptyText = when {
             !mediaAccess -> "Keep watching needs media access. Turn it on in Settings › Keep watching."
@@ -882,8 +1054,21 @@ private fun ShelfArea(
 
 /** Decoded card pictures, kept in memory so moving along the dock doesn't reload them from storage. */
 private object CardArt {
-    private val cache = android.util.LruCache<String, ImageBitmap>(24)
+    private val cache = android.util.LruCache<String, ImageBitmap>(40)
     fun cached(path: String): ImageBitmap? = cache.get(path)
     fun load(path: String): ImageBitmap? = cache.get(path)
-        ?: runCatching { BitmapFactory.decodeFile(path)?.asImageBitmap() }.getOrNull()?.also { cache.put(path, it) }
+        ?: runCatching { if (path.startsWith("https://")) fetch(path) else BitmapFactory.decodeFile(path)?.asImageBitmap() }
+            .getOrNull()?.also { cache.put(path, it) }
+
+    /** A suggestion's picture, from the app's own server, scaled down to card size. */
+    private fun fetch(url: String): ImageBitmap? {
+        val c = java.net.URL(url).openConnection() as java.net.HttpURLConnection
+        c.connectTimeout = 8000; c.readTimeout = 8000
+        return try {
+            c.inputStream.use { BitmapFactory.decodeStream(it) }?.let { b ->
+                val w = 640
+                (if (b.width > w) android.graphics.Bitmap.createScaledBitmap(b, w, (b.height * w.toFloat() / b.width).toInt().coerceAtLeast(1), true) else b).asImageBitmap()
+            }
+        } finally { c.disconnect() }
+    }
 }

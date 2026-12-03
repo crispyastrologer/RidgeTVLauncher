@@ -107,6 +107,7 @@ say "Installed."
 
 step "Switching on the Home button and Keep watching"
 tv shell pm grant "$PACKAGE" android.permission.WRITE_SECURE_SETTINGS >/dev/null
+tv shell pm grant "$PACKAGE" android.permission.READ_TV_LISTINGS >/dev/null   # apps' own rows (suggestions, continue watching)
 tv shell cmd notification allow_listener "$LISTENER" >/dev/null
 SERVICES=$(tv shell settings get secure enabled_accessibility_services | tr -d '\r\n')
 [ "$SERVICES" = "null" ] && SERVICES=""

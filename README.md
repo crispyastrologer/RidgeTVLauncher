@@ -8,6 +8,7 @@ A calm home screen for Google TV and Android TV. A big clock tucked behind a lan
 - **A dot-matrix clock**, big and quiet, tucked behind the scenery: in photos the trees, hills and rooftops sit in front of its digits. Bold, thin and monospaced faces are there too.
 - **Wallpapers that follow the weather.** Four drawn scenes (Mountains, Dunes, Skyline, Sea), 61 photos that change with the time of day and the weather, or a plain colour. Rain, snow, mist, clouds, stars and a moon at night, from the live forecast.
 - **A dock of up to seven apps.** Choose them in Settings. Press Right past the last app for every app on the TV.
+- **Suggestions from your apps.** Select an app on the dock and press Down: after what you were watching, the app's own suggestions and continue-watching rows (from the rows apps post to Android TV; Netflix shares part-watched shows this way).
 - **Keep watching.** Press Down from the dock: what you were watching, newest first, with a picture and how much is left. Select an app first to see only that app. When you finish an episode, an "Up next" card for the next one appears.
 - **Profiles.** Up to five, each with their own Keep watching.
 - **Style.** Accent colour, four clock faces, and app icons as the originals or in matching line, dot and colour styles.
@@ -44,7 +45,9 @@ You can switch Wireless debugging off again afterwards. To update Ridge later, r
 4. Keep watching needs notification access. On TVs that have that page (the Google TV Streamer does, under Settings › Privacy), Ridge shows an **Open** button in the walkthrough and in Settings › Keep watching: switch Ridge on there. Otherwise run Ridge Setup from a computer once (above), or give it by hand with [adb](https://developer.android.com/tools/releases/platform-tools):
    ```
    adb shell cmd notification allow_listener app.ridge.launcher/app.ridge.launcher.media.MediaListener
+   adb shell pm grant app.ridge.launcher android.permission.READ_TV_LISTINGS
    ```
+   The second line lets Ridge show what apps suggest and their own continue-watching rows (Ridge Setup does both).
 
 ### Updating
 Run Ridge Setup again, or download the new version with Downloader and install it over the old one. Your settings and history stay. (Copies of Ridge built from source before version 1.0.0 were signed differently: those need uninstalling first, and Ridge Setup offers to do that.)

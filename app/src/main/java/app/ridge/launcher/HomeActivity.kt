@@ -35,6 +35,7 @@ class HomeActivity : ComponentActivity() {
         app.ridge.launcher.setup.SelfSetup.run(this)
         // Apps may have been installed or removed, and access granted, while another app was in front.
         vm.refreshApps()
+        vm.nowPlaying.start()
         vm.refreshMediaAccess()
     }
 
@@ -52,6 +53,11 @@ class HomeActivity : ComponentActivity() {
         if (window.attributes.preferredDisplayModeId != best.modeId) {
             window.attributes = window.attributes.apply { preferredDisplayModeId = best.modeId }
         }
+    }
+
+    override fun onPause() {
+        vm.nowPlaying.stop()
+        super.onPause()
     }
 
     override fun onNewIntent(intent: Intent) {

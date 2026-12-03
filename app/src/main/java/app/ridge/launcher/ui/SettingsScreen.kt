@@ -1015,6 +1015,14 @@ private fun StyleSection(
     Spacer(Modifier.height(32.px))
 
     SettingRow(Modifier.focusRestorer().focusGroup()) {
+        Sans("Dock background", 28, Modifier.weight(1f), weight = FontWeight.Medium)
+        listOf("Clear", "Light", "Medium", "Strong").forEachIndexed { level, name ->
+            Pill(name, on = settings.dockFrost == level, onClick = { onUpdate { it.copy(dockFrost = level) } })
+        }
+    }
+    Spacer(Modifier.height(18.px))
+
+    SettingRow(Modifier.focusRestorer().focusGroup()) {
         Sans("Clock behind scenery", 28, Modifier.weight(1f), weight = FontWeight.Medium)
         Mono("Photos with a skyline", 20, color = Ink.Grey)
         Spacer(Modifier.width(16.px))

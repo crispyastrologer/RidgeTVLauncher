@@ -117,6 +117,7 @@ Say 'Installed.'
 
 Step 'Switching on the Home button and Keep watching'
 Tv shell pm grant $Package android.permission.WRITE_SECURE_SETTINGS | Out-Null
+Tv shell pm grant $Package android.permission.READ_TV_LISTINGS | Out-Null   # apps' own rows (suggestions, continue watching)
 Tv shell cmd notification allow_listener $Listener | Out-Null
 $services = (Tv shell settings get secure enabled_accessibility_services).Trim()
 if ($services -eq 'null') { $services = '' }

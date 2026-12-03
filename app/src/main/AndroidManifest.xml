@@ -3,6 +3,8 @@
     xmlns:tools="http://schemas.android.com/tools">
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Reads the rows apps post to Android TV (their suggestions and continue watching); granted over ADB. -->
+    <uses-permission android:name="android.permission.READ_TV_LISTINGS" />
     <!-- Only granted over ADB by Ridge Setup; lets Ridge switch on its Home button helper and media access. -->
     <uses-permission
         android:name="android.permission.WRITE_SECURE_SETTINGS"
