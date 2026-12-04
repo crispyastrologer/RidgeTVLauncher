@@ -220,58 +220,74 @@ def dunes():
 
 # ---------------------------------------------------------------- skyline
 
+def poly(pts):
+    return 'M' + ' L'.join('%s %s' % (f(x), f(y)) for x, y in pts) + ' Z'
+
+
+def stepped(cx, base, tiers):
+    """A tower in setbacks: [tiers] are (width, top) from the bottom up, each narrower and higher."""
+    return ' '.join(rect(cx - w / 2, top, w, base - top + 1) for w, top in tiers)
+
+
 def skyline():
+    """
+    Manhattan, flat and minimal: One World Trade Center on the left, the Empire State and Chrysler buildings on
+    the right (all clear of the clock, which spans x 430 to 1500), a slim tower rising behind the digits, and
+    plain blocks in front whose roofs (about y 400 to 455) hide the digits' feet.
+    """
     rnd = random.Random(8)
 
-    def city(seed, base, hmin, hmax, wmin, wmax, detail, towers=True):
+    def blocks(seed, base, hmin, hmax, wmin, wmax, low=None):
+        """[low]: (hmin, hmax) for blocks outside the clock's span, so the landmarks stand clear."""
         r = random.Random(seed)
         x, parts, tops = -10, [], []
         while x < W + 10:
             w = r.uniform(wmin, wmax)
-            h = r.uniform(hmin, hmax) * (1.35 if towers and r.random() < 0.12 else 1.0)
-            top = base - h
+            under_clock = x + w > 440 and x < 1490
+            lo, hi = (hmin, hmax) if low is None or under_clock else low
+            top = base - r.uniform(lo, hi)
             parts.append(rect(x, top, w + 1, H - top))
             tops.append((x, top, w))
-            if detail and r.random() < 0.25:  # an occasional setback crown, no masts
-                cw = w * r.uniform(0.45, 0.65)
-                ch = r.uniform(18, 34)
-                parts.append(rect(x + (w - cw) / 2, top - ch, cw, ch + 1))
-            x += w + (r.uniform(0, 10) if r.random() < 0.3 else 0)
+            x += w
         return ' '.join(parts), tops
 
-    # Fewer, wider blocks than before. The near blocks stand in front of the clock with their roofs at about
-    # y 400 to 455, so the digits' feet are behind them.
-    far, _ = city(1, 500, 70, 160, 60, 120, False)
-    mid, _ = city(2, 540, 90, 200, 80, 160, True)
-    near, near_tops = city(3, 650, 182, 262, 70, 150, False, towers=False)   # in front of the clock: even roofs
-    low, low_tops = city(4, 870, 40, 100, 160, 300, False)
+    far, _ = blocks(1, 560, 50, 120, 120, 240)               # low, hazy, far off
+    mid, _ = blocks(2, 600, 90, 190, 90, 180)                # midtown, behind the clock
+    near, near_tops = blocks(3, 660, 205, 260, 90, 170, low=(60, 140))   # in front of the clock
 
-    # Lit windows on the near and low blocks: a sparse dot grid, warm and faint.
+    # Landmarks, in the mid layer.
+    one_wtc = poly([(212, H), (212, 345), (238, 128), (282, 128), (308, 345), (308, H)]) + ' ' + rect(258.5, 42, 3, 90)
+    empire = stepped(1650, H, [(150, 380), (112, 320), (80, 262), (52, 214), (30, 178), (12, 140)]) + ' ' + rect(1648.5, 84, 3, 60)
+    chrysler = (rect(1800, 300, 64, H - 300) + ' ' +
+                poly([(1800, 302), (1806, 262), (1814, 262), (1818, 232), (1826, 232), (1829, 205), (1835, 205),
+                      (1837, 186), (1827, 186), (1832, 168), (1832, 168), (1835, 168), (1841, 186), (1842, 186),
+                      (1842, 186), (1846, 205), (1849, 205), (1852, 232), (1850, 232), (1858, 262), (1858, 262), (1864, 302)]) + ' ' +
+                rect(1830.5, 110, 3, 62))
+    slim = rect(1090, 160, 30, H - 160)                       # a pencil-thin tower behind the digits
+    landmarks = ' '.join([one_wtc, empire, chrysler, slim])
+
     windows = []
-    for tops, spacing in ((near_tops, 14), (low_tops, 16)):
-        for x, top, w in tops:
-            for wy in range(int(top) + 18, H - 40, spacing):
-                for wx in range(int(x) + 10, int(x + w) - 8, spacing):
-                    if rnd.random() < 0.03:
-                        windows.append(rect(wx, wy, 3, 4))
+    for x, top, w in near_tops:
+        for wy in range(int(top) + 22, H - 40, 18):
+            for wx in range(int(x) + 12, int(x + w) - 10, 18):
+                if rnd.random() < 0.018:
+                    windows.append(rect(wx, wy, 3, 4))
     back = [
-        layer(far, 0xFF5B5A5D, 0xFF4E4E52, 340, 620),
-        layer(rect(0, 440, W, 200), 0x00FFFFFF, 0x12FFFFFF, 440, 640, role='haze'),
-        layer(mid, 0xFF3E3F44, 0xFF2F3034, 330, 700),
-        layer(rect(0, 520, W, 140), 0x00C8CCD4, 0x22C8CCD4, 520, 660, role='haze'),  # street haze behind the near blocks
+        layer(far, 0xFF5B5A5D, 0xFF4E4E52, 400, 620),
+        layer(rect(0, 460, W, 200), 0x00FFFFFF, 0x12FFFFFF, 460, 660, role='haze'),
+        layer(mid + ' ' + landmarks, 0xFF3E3F44, 0xFF2F3034, 60, 700),
+        layer(rect(0, 520, W, 160), 0x00C8CCD4, 0x1EC8CCD4, 520, 680, role='haze'),  # haze behind the near blocks
     ]
     front = [
-        layer(near, 0xFF222327, 0xFF18191C, 420, 900),
-        layer(' '.join(windows[: len(windows) // 2]), 0xFFF3E2B8, 0xFFF3E2B8, 400, 1080, 0.75, role='lights'),
-        layer(rect(0, 700, W, 180), 0x00C8CCD4, 0x18C8CCD4, 700, 880, role='haze'),  # haze in front of the near blocks
-        layer(low, 0xFF111214, 0xFF0A0A0B, 740, 1080),
-        layer(' '.join(windows[len(windows) // 2:]), 0xFFF3E2B8, 0xFFF3E2B8, 740, 1080, 0.6, role='lights'),
-        layer(rect(0, 930, W, 150), 0xFF0A0A0A, 0xFF050505, 930, 1080),
+        layer(near, 0xFF222327, 0xFF18191C, 400, 900),
+        layer(' '.join(windows), 0xFFF3E2B8, 0xFFF3E2B8, 400, 1080, 0.7, role='lights'),
+        layer(rect(0, 760, W, 180), 0x00C8CCD4, 0x14C8CCD4, 760, 940, role='haze'),
+        layer(rect(0, 900, W, 180), 0xFF0E0F11, 0xFF060606, 900, 1080),   # the quay
     ]
     return {
         'id': 'skyline', 'label': 'Skyline',
         'sky': [0xFF121419, 0xFF2C2F38, 0xFF6E6A68, 0xFF3A3A3E],
-        'sun': [1680, 270], 'sunR': 44,
+        'sun': [110, 250], 'sunR': 44,
         'back': back, 'front': front, 'glints': [],
     }
 
