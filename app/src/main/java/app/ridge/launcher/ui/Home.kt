@@ -190,6 +190,8 @@ fun HomeScreen(
     onPrevious: () -> Unit,
     onPlayPause: () -> Unit,
     onNext: () -> Unit,
+    onCloseMusic: () -> Unit,
+    musicClosed: Boolean,
     artFallback: Map<String, String>,
     onOpenUpNext: (UpNextItem) -> Unit,
     onSwitchProfile: (String) -> Unit,
@@ -379,9 +381,12 @@ fun HomeScreen(
                 if (track != null) {
                     // Live music: the card, kept clear of the dock whatever height the photo puts the clock at.
                     Box(Modifier.fillMaxWidth().padding(top = clockBottom.coerceAtMost(640).px), contentAlignment = Alignment.TopCenter) {
-                        MusicCard(track, playButton, up = topRow, down = dockGroup, onPrevious, onPlayPause, onNext)
+                        MusicCard(track, playButton, up = topRow, down = dockGroup, onPrevious, onPlayPause, onNext, onClose = {
+                            runCatching { dockGroup.requestFocus() }
+                            onCloseMusic()
+                        })
                     }
-                } else lastMusic?.let { item ->
+                } else if (!musicClosed) lastMusic?.let { item ->
                     Box(Modifier.fillMaxWidth().padding(top = clockBottom.px), contentAlignment = Alignment.TopCenter) {
                         MusicCaption(
                             item = item,
@@ -426,7 +431,7 @@ fun HomeScreen(
                                     .focusProperties {
                                         left = if (i > 0) appRequesters[i - 1] else FocusRequester.Cancel
                                         right = if (i < dock.lastIndex) appRequesters[i + 1] else FocusRequester.Cancel
-                                        up = when { track != null -> playButton; lastMusic != null -> musicCaption; else -> topRow }
+                                        up = when { track != null -> playButton; lastMusic != null && !musicClosed -> musicCaption; else -> topRow }
                                     },
                                 onFocus = { selected.value = app.packageName },
                                 onClick = { onLaunch(app.packageName) },
@@ -437,6 +442,16 @@ fun HomeScreen(
                     }
                     DockHint(selected, dock, shelf)
                 }
+            }
+            // Keep watching pictures load in the background now, so the cards show them at once.
+            val cacheDir = LocalContext.current.cacheDir
+            LaunchedEffect(suggestions, history, upNext, artFallback) {
+                CardArt.dir = java.io.File(cacheDir, "card-art")
+                CardArt.preload(
+                    (history.mapNotNull { it.artPath ?: artFallback[it.title] } +
+                        upNext.mapNotNull { it.artPath } +
+                        suggestions.mapNotNull { it.wideArt ?: it.art }).take(60),
+                )
             }
             ShelfArea(
                 modifier = Modifier.offset(y = 1080.px),
@@ -692,9 +707,9 @@ private fun Modifier.dockBar(wall: ImageBitmap?, blur: GraphicsLayer, wallTopLef
                 canvas.nativeCanvas.drawRoundRect(left, top + px(10f), right, bottom + px(10f), r.x, r.y, paint)
             }
         }
-        // The wallpaper right behind the bar, blurred until it's only colour, with a touch more saturation.
+        // The wallpaper right behind the bar, frosted: soft, but its shapes and light still show through.
         if (wall != null) {
-            val radius = px(40f)
+            val radius = px(14f)
             blur.renderEffect = BlurEffect(radius, radius, TileMode.Clamp)
             blur.colorFilter = ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(1.35f) })
             blur.record(androidx.compose.ui.unit.IntSize(wall.width, wall.height)) { drawImage(wall) }
@@ -725,12 +740,12 @@ private fun Modifier.softCircle(): Modifier =
             drawContent()
             val radius = size.minDimension / 2
             val feather = 1.5f
-            drawCircle(
+            // Over the whole square: everything outside the circle must go too, not only inside it.
+            drawRect(
                 Brush.radialGradient(
                     0f to Color.Black, ((radius - feather) / radius).coerceIn(0f, 1f) to Color.Black, 1f to Color.Transparent,
                     center = center, radius = radius,
                 ),
-                radius = radius,
                 blendMode = androidx.compose.ui.graphics.BlendMode.DstIn,
             )
         }
@@ -1096,22 +1111,60 @@ private fun ShelfArea(
 }
 
 /** Decoded card pictures, kept in memory so moving along the dock doesn't reload them from storage. */
+/**
+ * Keep watching pictures, ready before the shelf opens: Home [preload]s every card's picture in the
+ * background (four at a time) as soon as it has the list. Each is decoded straight at card size (big
+ * pictures are sampled down while decoding, not after), kept in memory, and a picture from the web is also
+ * kept on disk at card size, so after a restart it's there without the network.
+ */
 private object CardArt {
-    private val cache = android.util.LruCache<String, ImageBitmap>(40)
-    fun cached(path: String): ImageBitmap? = cache.get(path)
-    fun load(path: String): ImageBitmap? = cache.get(path)
-        ?: runCatching { if (path.startsWith("https://")) fetch(path) else BitmapFactory.decodeFile(path)?.asImageBitmap() }
-            .getOrNull()?.also { cache.put(path, it) }
+    private const val WIDTH = 640
+    private val cache = object : android.util.LruCache<String, ImageBitmap>(64 * 1024 * 1024) {
+        override fun sizeOf(key: String, value: ImageBitmap) = value.width * value.height * 4
+    }
+    private val pool = java.util.concurrent.Executors.newFixedThreadPool(4)
+    private val pending = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
+    @Volatile var dir: java.io.File? = null
 
-    /** A suggestion's picture, from the app's own server, scaled down to card size. */
-    private fun fetch(url: String): ImageBitmap? {
+    fun cached(path: String): ImageBitmap? = cache.get(path)
+
+    fun load(path: String): ImageBitmap? = cache.get(path)
+        ?: runCatching { if (path.startsWith("https://")) web(path) else sampled(java.io.File(path).readBytes()) }
+            .getOrNull()?.asImageBitmap()?.also { cache.put(path, it) }
+
+    /** Starts loading pictures that aren't in memory yet, in the background. */
+    fun preload(paths: List<String>) {
+        paths.distinct().filter { cache.get(it) == null && pending.add(it) }.forEach { path ->
+            pool.execute { try { load(path) } finally { pending.remove(path) } }
+        }
+    }
+
+    /** A web picture: from the disk copy if there is one, else downloaded, sized and saved. */
+    private fun web(url: String): android.graphics.Bitmap? {
+        val file = dir?.let { java.io.File(it, sha1(url) + ".jpg") }
+        if (file != null && file.exists()) sampled(file.readBytes())?.let { return it }
         val c = java.net.URL(url).openConnection() as java.net.HttpURLConnection
         c.connectTimeout = 8000; c.readTimeout = 8000
-        return try {
-            c.inputStream.use { BitmapFactory.decodeStream(it) }?.let { b ->
-                val w = 640
-                (if (b.width > w) android.graphics.Bitmap.createScaledBitmap(b, w, (b.height * w.toFloat() / b.width).toInt().coerceAtLeast(1), true) else b).asImageBitmap()
-            }
-        } finally { c.disconnect() }
+        val bytes = try { c.inputStream.use { it.readBytes() } } finally { c.disconnect() }
+        val b = sampled(bytes) ?: return null
+        if (file != null) runCatching {
+            file.parentFile?.mkdirs()
+            val tmp = java.io.File(file.path + ".tmp")
+            tmp.outputStream().use { b.compress(android.graphics.Bitmap.CompressFormat.JPEG, 88, it) }
+            tmp.renameTo(file)
+        }
+        return b
     }
+
+    /** Decodes at about card width: sampled down while decoding, then scaled to [WIDTH] if still wider. */
+    private fun sampled(bytes: ByteArray): android.graphics.Bitmap? {
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+        var sample = 1
+        while (bounds.outWidth / (sample * 2) >= WIDTH) sample *= 2
+        val b = BitmapFactory.decodeByteArray(bytes, 0, bytes.size, BitmapFactory.Options().apply { inSampleSize = sample }) ?: return null
+        return if (b.width > WIDTH) android.graphics.Bitmap.createScaledBitmap(b, WIDTH, (b.height * WIDTH.toFloat() / b.width).toInt().coerceAtLeast(1), true) else b
+    }
+
+    private fun sha1(s: String) = java.security.MessageDigest.getInstance("SHA-1").digest(s.toByteArray()).joinToString("") { "%02x".format(it) }
 }

@@ -71,6 +71,24 @@ class NowPlaying(context: Context) {
 
     fun next() { current?.transportControls?.skipToNext() }
 
+    /** The song the card was closed on (app and title), and whether it was paused then. */
+    private var closed: Pair<String, Boolean>? = null
+        set(v) { field = v; _musicClosed.value = v != null }
+
+    /** True while the card is closed; Home then hides the "Continue" line under the clock too. */
+    private val _musicClosed = MutableStateFlow(false)
+    val musicClosed = _musicClosed.asStateFlow()
+
+    /**
+     * Closes the card. It stays closed for this song; it comes back for the next song, or when a song that
+     * was paused when it was closed starts playing again.
+     */
+    fun close() {
+        val t = _track.value ?: return
+        closed = "${t.app}|${t.title}" to t.playing
+        _track.value = null
+    }
+
     fun previous() { current?.transportControls?.skipToPrevious() }
 
     /** The first followed app in the TV's list (the one that played last comes first). */
@@ -99,6 +117,11 @@ class NowPlaying(context: Context) {
         var position = state.position
         if (state.state == PlaybackState.STATE_PLAYING && state.lastPositionUpdateTime > 0) {
             position += ((now - state.lastPositionUpdateTime) * state.playbackSpeed).toLong()
+        }
+        closed?.let { (song, wasPlaying) ->
+            val same = song == "${APPS.getValue(c.packageName)}|$title"
+            if (same && (wasPlaying || !playing)) { _track.value = null; return }
+            closed = null
         }
         _track.value = Track(
             app = APPS.getValue(c.packageName),

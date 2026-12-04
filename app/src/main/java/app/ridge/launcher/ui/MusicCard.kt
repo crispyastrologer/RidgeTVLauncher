@@ -38,6 +38,13 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import app.ridge.launcher.media.Track
 import kotlinx.coroutines.delay
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.type
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.draw.alpha
+import androidx.compose.runtime.mutableStateOf
 
 /**
  * The live music card under the clock (adapted from alexandre-farah's Ridge 1.2.0): what Spotify or another
@@ -54,13 +61,24 @@ fun MusicCard(
     onPrevious: () -> Unit,
     onPlayPause: () -> Unit,
     onNext: () -> Unit,
+    onClose: () -> Unit,
 ) {
     val shape = RoundedCornerShape(28.px)
+    // The close button shows only while the card has focus; it keeps its place so nothing moves.
+    var active by remember { mutableStateOf(false) }
+    val closeAlpha by androidx.compose.animation.core.animateFloatAsState(if (active) 1f else 0f, label = "close")
     Row(
         Modifier
+            .onFocusChanged { active = it.hasFocus }
+            // Back while the card has focus closes it.
+            .onPreviewKeyEvent { e ->
+                if (e.key != androidx.compose.ui.input.key.Key.Back) false
+                else { if (e.type == androidx.compose.ui.input.key.KeyEventType.KeyUp) onClose(); true }
+            }
             .width(920.px)
             .clip(shape)
-            .background(Ink.Glass)
+            // A little lighter than Ridge's usual glass, so the wallpaper shows through; the text still reads.
+            .background(if (Ink.lightState.value) Ink.Glass else Color(0x8C1C1C1E))
             .border(1.px, Ink.LineSoft, shape)
             .padding(18.px),
         verticalAlignment = Alignment.CenterVertically,
@@ -79,7 +97,10 @@ fun MusicCard(
         val side = Modifier.focusProperties { this.up = up; this.down = down }
         MediaButton(PixelIcons.Previous, side.focusProperties { left = FocusRequester.Cancel }, onPrevious)
         MediaButton(if (track.playing) PixelIcons.Pause else PixelIcons.Play, side.focusRequester(playRequester), onPlayPause)
-        MediaButton(PixelIcons.Next, side.focusProperties { right = FocusRequester.Cancel }, onNext)
+        MediaButton(PixelIcons.Next, side, onNext)
+        // Close: smaller and set apart, so it isn't taken for a playback control.
+        Spacer(Modifier.width(2.px))
+        MediaButton(PixelIcons.Close, side.focusProperties { right = FocusRequester.Cancel }.alpha(closeAlpha), onClose, size = 48)
     }
 }
 
@@ -103,12 +124,12 @@ private fun Progress(track: Track) {
 
 /** A round button: a fine edge at rest, filled off-white with a dark icon when focused (like Ridge's pills). */
 @Composable
-private fun MediaButton(icon: List<String>, modifier: Modifier, onClick: () -> Unit) {
+private fun MediaButton(icon: List<String>, modifier: Modifier, onClick: () -> Unit, size: Int = 64) {
     val source = remember { MutableInteractionSource() }
     val focused by source.collectIsFocusedAsState()
     Box(
         modifier
-            .size(64.px)
+            .size(size.px)
             .border(if (focused) 4.px else 1.px, if (focused) Ink.Accent else Ink.Line, CircleShape)
             .clip(CircleShape)
             .background(if (focused) Ink.Paper else Color.Transparent)

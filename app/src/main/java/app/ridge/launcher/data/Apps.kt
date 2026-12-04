@@ -23,6 +23,8 @@ data class LaunchableApp(
     val brand: Int,
     /** A ready-made round colour icon (minimal-tv-icons) for the On colour style, when the pack has the app. */
     val tile: ImageBitmap? = null,
+    /** The real icon made ready for a round mask (the Original icon style); see [Apps.roundReady]. */
+    val round: ImageBitmap = icon,
 ) {
     companion object {
         const val DOTS = 19
@@ -30,7 +32,7 @@ data class LaunchableApp(
 }
 
 /** Music apps that don't declare themselves as audio apps. */
-private val MUSIC_APPS = setOf(
+internal val MUSIC_APPS = setOf(
     app.ridge.launcher.media.MusicMode.YOUTUBE_MUSIC, "com.spotify.tv.android", "com.amazon.music.tv",
     "com.apple.android.music", "deezer.android.tv", "com.aspiro.tidal", "com.soundcloud.android",
 )
@@ -57,7 +59,8 @@ object Apps {
                 val stamp = runCatching { pm.getPackageInfo(pkg, 0).lastUpdateTime }.getOrDefault(-1L)
                 cache[pkg]?.takeIf { it.first == stamp }?.let { return@map it.second }
                 runCatching {
-                    val bitmap = ri.loadIcon(pm).toBitmap(ICON_PX, ICON_PX, Bitmap.Config.ARGB_8888)
+                    val drawable = ri.loadIcon(pm)
+                    val bitmap = drawable.toBitmap(ICON_PX, ICON_PX, Bitmap.Config.ARGB_8888)
                     // Lawnicons are drawn edge to edge on their grid: shrink them to sit inside the round mask.
                     val lawnGlyph = Lawnicons.render(context, pkg, ICON_PX, 0.6f)
                     val (glyph, dots) = if (lawnGlyph != null) {
@@ -74,12 +77,34 @@ object Apps {
                         dots = dots,
                         brand = Glyphs.brand(bitmap),
                         tile = TvIcons.load(context, pkg)?.asImageBitmap(),
+                        round = roundReady(drawable, bitmap).asImageBitmap(),
                     )
                 }.getOrNull()?.also { cache[pkg] = stamp to it }
             }
             .collect(java.util.stream.Collectors.toList())
             .filterNotNull()
             .sortedBy { it.label.lowercase() }
+    }
+
+    /**
+     * The icon as it should sit in a circle (the Original icon style). Adaptive icons and full square icons
+     * fill it as they are (Android draws an adaptive icon's safe zone; a square icon's background reaches
+     * the edge). An icon with its own shape and see-through corners (a rounded square, say) is shrunk so
+     * its corners aren't cut; one that's already round is left alone.
+     */
+    private fun roundReady(drawable: android.graphics.drawable.Drawable, full: Bitmap): Bitmap {
+        if (drawable is android.graphics.drawable.AdaptiveIconDrawable) return full
+        val px = full.width
+        val inset = 3
+        val corners = listOf(full.getPixel(inset, inset), full.getPixel(px - 1 - inset, inset), full.getPixel(inset, px - 1 - inset), full.getPixel(px - 1 - inset, px - 1 - inset))
+        if (corners.all { android.graphics.Color.alpha(it) > 230 }) return full          // square
+        val nearCorner = (px * 0.1f).toInt()   // outside a full circle, inside most rounded squares
+        if (android.graphics.Color.alpha(full.getPixel(nearCorner, nearCorner)) < 40) return full   // already round
+        val out = Bitmap.createBitmap(px, px, Bitmap.Config.ARGB_8888)
+        val side = px * 0.84f
+        val off = (px - side) / 2
+        android.graphics.Canvas(out).drawBitmap(full, null, android.graphics.RectF(off, off, off + side, off + side), android.graphics.Paint(android.graphics.Paint.FILTER_BITMAP_FLAG or android.graphics.Paint.ANTI_ALIAS_FLAG))
+        return out
     }
 
     fun launch(context: Context, packageName: String): Boolean {

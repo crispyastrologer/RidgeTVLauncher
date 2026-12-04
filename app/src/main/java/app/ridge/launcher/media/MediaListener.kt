@@ -137,13 +137,25 @@ class MediaListener : NotificationListenerService() {
             .firstNotNullOfOrNull { meta.getString(it)?.takeIf { s -> s.isNotBlank() } } ?: prime?.imageUrl
         val profile = activeProfile
         c.sessionActivity?.let { Sessions.remember(pkg, title, it) }
+        // When an app moves on to the next video it can send the new title a moment before the new picture.
+        // A new title still showing the last title's picture waits for its own (otherwise it's saved for good).
+        val print = bitmap?.let(::fingerprint)
+        val last = lastArt[pkg]
+        val stalePicture = print != null && last != null && last.first != title && similar(last.second, print)
+        if (print != null && !stalePicture) lastArt[pkg] = title to print
+        val checkSaved = print != null && !stalePicture && checkedArt.add("$profile|$pkg|$title")
 
         scope.launch {
             val dao = RidgeDatabase.get(applicationContext).history()
             val existing = dao.find(profile, pkg, title)
             // Anonymous music keeps one card whose cover follows the song that's playing.
-            val art = (if (anonymousMusic) null else existing?.artPath?.takeIf { File(it).exists() })
-                ?: saveArt(pkg, title, bitmap, artUri) ?: existing?.artPath
+            // The saved picture is checked once against the one the app shows now, and replaced if it's
+            // another video's (saved before the fix above).
+            val saved = existing?.artPath?.takeIf { File(it).exists() }?.takeUnless { path ->
+                checkSaved && print != null && BitmapFactory.decodeFile(path)?.let { !similar(fingerprint(it), print) } == true
+            }
+            val art = (if (anonymousMusic) null else saved)
+                ?: (if (stalePicture) null else saveArt(pkg, title, bitmap, artUri)) ?: existing?.artPath
             dao.upsert(
                 HistoryItem(
                     profileId = profile,
@@ -158,6 +170,23 @@ class MediaListener : NotificationListenerService() {
             )
         }
     }
+
+    /** Per app: the last title recorded and its picture's fingerprint. */
+    private val lastArt = java.util.concurrent.ConcurrentHashMap<String, Pair<String, IntArray>>()
+
+    /** Titles whose saved picture was already checked this run. */
+    private val checkedArt = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
+
+    /** A picture boiled down to 8 x 8 greys, enough to tell two pictures apart, even after JPEG saving. */
+    private fun fingerprint(b: Bitmap): IntArray {
+        val small = Bitmap.createScaledBitmap(b, 8, 8, true)
+        return IntArray(64) { i ->
+            val c = small.getPixel(i % 8, i / 8)
+            ((c shr 16 and 0xFF) * 3 + (c shr 8 and 0xFF) * 6 + (c and 0xFF)) / 10
+        }
+    }
+
+    private fun similar(a: IntArray, b: IntArray) = a.indices.sumOf { kotlin.math.abs(a[it] - b[it]) } / a.size < 14
 
     private fun appLabel(pkg: String): String? = runCatching {
         packageManager.getApplicationLabel(packageManager.getApplicationInfo(pkg, 0)).toString()

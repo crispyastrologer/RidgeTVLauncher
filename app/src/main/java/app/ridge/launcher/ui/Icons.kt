@@ -34,7 +34,7 @@ fun AppIcon(app: LaunchableApp, modifier: Modifier = Modifier, onLight: Boolean 
         "disc" -> app.tile?.let { Image(it, app.label, modifier, contentScale = ContentScale.Crop, filterQuality = androidx.compose.ui.graphics.FilterQuality.High) }
             ?: Box(modifier.background(brandDisc(app))) { Glyph(app, Color.White, Modifier.fillMaxSize()) }
         "dot" -> DotIcon(app.dots, ink, modifier)
-        else -> Image(app.icon, app.label, modifier, contentScale = ContentScale.Crop)
+        else -> Image(app.round, app.label, modifier, contentScale = ContentScale.Crop, filterQuality = androidx.compose.ui.graphics.FilterQuality.High)
     }
 }
 

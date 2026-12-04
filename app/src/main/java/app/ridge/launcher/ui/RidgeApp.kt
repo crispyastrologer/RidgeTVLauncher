@@ -36,6 +36,7 @@ fun RidgeApp(vm: LauncherViewModel, homePresses: Int, previewSky: Condition?, de
     val upNext by vm.upNext.collectAsStateWithLifecycle()
     val suggestions by vm.suggestions.collectAsStateWithLifecycle()
     val track by vm.nowPlaying.track.collectAsStateWithLifecycle()
+    val musicClosed by vm.nowPlaying.musicClosed.collectAsStateWithLifecycle()
     val artFallback by vm.artFallback.collectAsStateWithLifecycle()
     var showSettings by remember { mutableStateOf(false) }
     var showAllApps by remember { mutableStateOf(false) }
@@ -106,6 +107,8 @@ fun RidgeApp(vm: LauncherViewModel, homePresses: Int, previewSky: Condition?, de
                 onPrevious = vm.nowPlaying::previous,
                 onPlayPause = vm.nowPlaying::playPause,
                 onNext = vm.nowPlaying::next,
+                onCloseMusic = vm.nowPlaying::close,
+                musicClosed = musicClosed,
                 artFallback = artFallback,
                 onOpenUpNext = vm::openUpNext,
                 onSwitchProfile = { id -> vm.update { it.copy(activeProfileId = id) } },

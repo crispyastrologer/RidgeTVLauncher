@@ -85,10 +85,57 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
     /** Episode pictures for history items whose app sent none (iPlayer), by title. */
     val artFallback: StateFlow<Map<String, String>> = _artFallback.asStateFlow()
 
+    /**
+     * Repairs videos that show another video's picture. Before 1.2.1 an app moving on to the next video
+     * could send the new title a moment before the new picture, so the new video saved the last one's
+     * picture. When two videos of one app share a picture, it belongs to the one that saved it first; the
+     * later copies are dropped (the card shows the app until the video plays again and saves its own).
+     * Music is left alone: songs from one album share a cover. True when something changed.
+     */
+    private fun dropBorrowedPictures(items: List<HistoryItem>): Boolean {
+        val music = _apps.value.filter { it.isMusic }.map { it.packageName }.toSet() + app.ridge.launcher.data.MUSIC_APPS
+        val borrowed = items
+            .filter { it.artPath != null && it.packageName !in music }
+            .groupBy { it.packageName }.values
+            .flatMap { group ->
+                val prints = group.mapNotNull { item ->
+                    val file = java.io.File(item.artPath!!)
+                    pictureFingerprint(file)?.let { Triple(item, file.lastModified(), it) }
+                }.sortedBy { it.second }
+                prints.filterIndexed { i, (_, _, print) ->
+                    prints.take(i).any { (_, _, earlier) -> earlier.indices.sumOf { kotlin.math.abs(earlier[it] - print[it]) } / print.size < 6 }
+                }.map { it.first }
+            }
+        borrowed.forEach { item ->
+            android.util.Log.i("RidgeMedia", "dropping a borrowed picture (${item.packageName})")
+            runCatching { java.io.File(item.artPath!!).delete() }
+        }
+        if (borrowed.isEmpty()) return false
+        viewModelScope.launch(Dispatchers.IO) { borrowed.forEach { history.upsert(it.copy(artPath = null)) } }
+        return true
+    }
+
+    private val prints = java.util.concurrent.ConcurrentHashMap<String, Pair<Long, IntArray>>()
+
+    /** A saved picture boiled down to 8 x 8 greys; cached by file and time. */
+    private fun pictureFingerprint(file: java.io.File): IntArray? {
+        val stamp = file.lastModified().takeIf { it > 0 } ?: return null
+        prints[file.path]?.takeIf { it.first == stamp }?.let { return it.second }
+        val b = android.graphics.BitmapFactory.decodeFile(file.path, android.graphics.BitmapFactory.Options().apply { inSampleSize = 4 }) ?: return null
+        val small = android.graphics.Bitmap.createScaledBitmap(b, 8, 8, true)
+        val print = IntArray(64) { i ->
+            val c = small.getPixel(i % 8, i / 8)
+            ((c shr 16 and 0xFF) * 3 + (c shr 8 and 0xFF) * 6 + (c and 0xFF)) / 10
+        }
+        prints[file.path] = stamp to print
+        return print
+    }
+
     init {
         viewModelScope.launch {
             historyItems.collectLatest { items ->
                 withContext(Dispatchers.IO) {
+                    if (dropBorrowedPictures(items)) return@withContext   // the list comes again, repaired
                     val cutoff = System.currentTimeMillis() - 30L * 24 * 60 * 60 * 1000
                     val finished = items.filter { !it.isOpened && it.finished && it.updatedAt > cutoff }.distinctBy { it.title }.take(6)
                     _upNext.value = finished.mapNotNull { UpNext.next(getApplication(), it) }
