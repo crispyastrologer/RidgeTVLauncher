@@ -125,6 +125,8 @@ import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.ClipOp
+import androidx.compose.ui.graphics.ColorMatrix
 
 @Composable
 fun rememberNow(): LocalDateTime {
@@ -376,7 +378,7 @@ fun HomeScreen(
                 DotGrid()
                 if (track != null) {
                     // Live music: the card, kept clear of the dock whatever height the photo puts the clock at.
-                    Box(Modifier.fillMaxWidth().padding(top = clockBottom.coerceAtMost(660).px), contentAlignment = Alignment.TopCenter) {
+                    Box(Modifier.fillMaxWidth().padding(top = clockBottom.coerceAtMost(640).px), contentAlignment = Alignment.TopCenter) {
                         MusicCard(track, playButton, up = topRow, down = dockGroup, onPrevious, onPlayPause, onNext)
                     }
                 } else lastMusic?.let { item ->
@@ -404,13 +406,13 @@ fun HomeScreen(
                     onOpenSettings = onOpenSettings,
                 )
                 Column(
-                    Modifier.fillMaxWidth().padding(top = 836.px),
+                    Modifier.fillMaxWidth().padding(top = 816.px),
                     horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(18.px),
+                    verticalArrangement = Arrangement.spacedBy(4.px),
                 ) {
                     Row(
                         Modifier
-                            .then(if (settings.dockFrost > 0) Modifier.dockBar(settings.dockFrost, backdrop, blurLayer, wallTopLeft) else Modifier)
+                            .then(if (settings.dockFrost > 0) Modifier.dockBar(backdrop, blurLayer, wallTopLeft) else Modifier)
                             .focusRequester(dockGroup).focusRestorer().focusGroup(),
                         horizontalArrangement = Arrangement.spacedBy(if (settings.dockFrost > 0) 28.px else 40.px),
                     ) {
@@ -506,6 +508,7 @@ private fun Header(
         verticalAlignment = Alignment.Top,
     ) {
         // Short lines only: the clock can start at about x 420, so nothing here runs past about x 400.
+        androidx.compose.runtime.CompositionLocalProvider(LocalTextLift provides if (Ink.lightState.value) null else TextLift) {
         Column(verticalArrangement = Arrangement.spacedBy(12.px)) {
             if (place != null) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(18.px)) {
@@ -517,6 +520,7 @@ private fun Header(
                 Mono(date, 22)
             }
             if (reading != null) WeatherLines(reading, settings.fahrenheit)
+        }
         }
         Row(
             Modifier
@@ -613,6 +617,7 @@ private fun DockApp(
     // Icons stay round; the focused one gets a white edge and a soft accent glow that follow the circle.
     val glow by animateFloatAsState(if (focused) 1f else 0f, tween(220), label = "dockGlow")
     val shape = RoundedCornerShape(percent = 50)
+    val roundTile = LocalIconStyle.current == "disc" && app.tile != null
     Column(
         Modifier.width(128.px),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -635,8 +640,10 @@ private fun DockApp(
                 }
                 .clickable(interactionSource = source, indication = null, onClick = onClick)
                 .padding(if (focused) 3.px else 0.px)
-                .clip(shape)
-                .background(iconBackground(false)),
+                // A ready-made round picture already has a smooth edge: clipping it again, over a dark
+                // disc, left a jagged dark rim. Only drawn icons get the disc.
+                .softCircle()
+                .then(if (roundTile) Modifier else Modifier.background(iconBackground(false), shape)),
         ) {
             AppIcon(app, Modifier.fillMaxSize())
         }
@@ -653,44 +660,80 @@ private fun DockApp(
 }
 
 /**
- * The frosted dock bar behind the icons: the wallpaper behind it, blurred (from the recorded [wall] layer,
- * lined up with the real one), under a light tint and a fine edge. [level] 1 to 3 sets how much blur and
- * tint. It reaches from just above the icons to just below them, so the focused app's name sits under it.
- * Blur needs Android 12; on Android 11 the bar is tint only.
+ * The glass dock bar behind the icons, in the manner of Apple's: a pill whose ends follow the round icons
+ * (the same padding all round, so its corners are concentric with theirs), the wallpaper behind it heavily
+ * blurred with a little more colour, a faint even tint, a hairline that catches the light along the top
+ * and fades towards the bottom, and a soft shadow outside it only. The blurred wallpaper comes from a still
+ * snapshot ([wall]) lined up with the real one. Blur needs Android 12; on Android 11 the bar is tint only.
  */
-private fun Modifier.dockBar(level: Int, wall: ImageBitmap?, blur: GraphicsLayer, wallTopLeft: State<Offset>): Modifier = composed {
+private fun Modifier.dockBar(wall: ImageBitmap?, blur: GraphicsLayer, wallTopLeft: State<Offset>): Modifier = composed {
     val unit = LocalUnit.current
     val density = LocalDensity.current
     var myTopLeft by remember { mutableStateOf(Offset.Zero) }
-    val (blurDp, tintTop, tintBottom) = when (level) {
-        1 -> Triple(14f, 0x1FFFFFFF, 0x0FFFFFFF)
-        3 -> Triple(48f, 0x4DFFFFFF, 0x2EFFFFFF)
-        else -> Triple(28f, 0x33FFFFFF, 0x1AFFFFFF)
-    }
     onGloballyPositioned { myTopLeft = it.positionInRoot() }.drawBehind {
         fun px(v: Float) = with(density) { (v * unit).dp.toPx() }
-        val top = -px(22f)
-        val bottom = px(112f + 22f)
-        val left = -px(26f)
-        val right = size.width + px(26f)
-        val r = CornerRadius(px(44f))
+        val pad = px(20f)                       // glass around each 112 px icon
+        val side = px(DOCK_SLOT_EDGE)           // each dock slot is a little wider than its icon
+        val top = -pad
+        val bottom = px(112f) + pad
+        val left = side - pad
+        val right = size.width - side + pad
+        val r = CornerRadius((bottom - top) / 2)   // a pill: its ends are concentric with the icons
         val barSize = Size(right - left, bottom - top)
         val shape = Path().apply { addRoundRect(androidx.compose.ui.geometry.RoundRect(left, top, right, bottom, r)) }
-        // The wallpaper right behind the bar (a still snapshot), blurred.
+        // A soft shadow under the bar, outside it only, so the glass itself stays clear.
+        clipPath(shape, ClipOp.Difference) {
+            drawIntoCanvas { canvas ->
+                val paint = android.graphics.Paint().apply {
+                    isAntiAlias = true
+                    color = android.graphics.Color.argb(70, 0, 0, 0)
+                    maskFilter = android.graphics.BlurMaskFilter(px(28f), android.graphics.BlurMaskFilter.Blur.NORMAL)
+                }
+                canvas.nativeCanvas.drawRoundRect(left, top + px(10f), right, bottom + px(10f), r.x, r.y, paint)
+            }
+        }
+        // The wallpaper right behind the bar, blurred until it's only colour, with a touch more saturation.
         if (wall != null) {
-            val radius = px(blurDp)
+            val radius = px(40f)
             blur.renderEffect = BlurEffect(radius, radius, TileMode.Clamp)
+            blur.colorFilter = ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(1.35f) })
             blur.record(androidx.compose.ui.unit.IntSize(wall.width, wall.height)) { drawImage(wall) }
             val shift = wallTopLeft.value - myTopLeft
             clipPath(shape) { translate(shift.x, shift.y) { drawLayer(blur) } }
         }
+        // A faint, even lift (more on Android 11, which has no blur).
+        drawRoundRect(Color.White.copy(alpha = if (wall != null) .10f else .16f), topLeft = Offset(left, top), size = barSize, cornerRadius = r)
+        // The hairline: bright along the top, almost gone at the bottom.
         drawRoundRect(
-            Brush.verticalGradient(listOf(Color(tintTop.toLong() and 0xFFFFFFFFL), Color(tintBottom.toLong() and 0xFFFFFFFFL)), startY = top, endY = bottom),
-            topLeft = Offset(left, top), size = barSize, cornerRadius = r,
+            Brush.verticalGradient(listOf(Color.White.copy(alpha = .45f), Color.White.copy(alpha = .10f), Color.White.copy(alpha = .05f)), startY = top, endY = bottom),
+            topLeft = Offset(left + .5f, top + .5f), size = Size(barSize.width - 1f, barSize.height - 1f), cornerRadius = r,
+            style = Stroke(width = px(1.2f)),
         )
-        drawRoundRect(Color(0x33FFFFFF), topLeft = Offset(left, top), size = barSize, cornerRadius = r, style = Stroke(width = px(1.5f)))
     }
 }
+
+/** How much wider each dock slot is than its icon, on each side ((128 - 112) / 2). */
+private const val DOCK_SLOT_EDGE = 8f
+
+/**
+ * Draws round icons with a soft edge (about 1.5 screen pixels) instead of a hard clip: the TV scales
+ * Ridge's 1080p picture up to 4K, and a hard one-pixel edge shows as steps around every circle.
+ */
+private fun Modifier.softCircle(): Modifier =
+    graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }
+        .drawWithContent {
+            drawContent()
+            val radius = size.minDimension / 2
+            val feather = 1.5f
+            drawCircle(
+                Brush.radialGradient(
+                    0f to Color.Black, ((radius - feather) / radius).coerceIn(0f, 1f) to Color.Black, 1f to Color.Transparent,
+                    center = center, radius = radius,
+                ),
+                radius = radius,
+                blendMode = androidx.compose.ui.graphics.BlendMode.DstIn,
+            )
+        }
 
 /** A soft glow in the accent colour around the focused dock app, fading in with [amount]. */
 private fun Modifier.focusGlow(amount: Float, shape: RoundedCornerShape): Modifier = composed {

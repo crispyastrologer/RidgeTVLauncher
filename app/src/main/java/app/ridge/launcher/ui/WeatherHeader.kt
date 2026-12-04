@@ -44,8 +44,8 @@ fun WeatherLines(w: WeatherReading, fahrenheit: Boolean) {
             Row(horizontalArrangement = Arrangement.spacedBy(28.px), verticalAlignment = Alignment.CenterVertically) {
                 signs.forEach { (icon, value) ->
                     Row(horizontalArrangement = Arrangement.spacedBy(10.px), verticalAlignment = Alignment.CenterVertically) {
-                        PixelIcon(icon, Ink.Muted)
-                        Mono(value, 18, color = Ink.Grey)
+                        PixelIcon(icon, Ink.Paper.copy(alpha = .8f))
+                        Mono(value, 18, color = Ink.Paper.copy(alpha = .9f))
                     }
                 }
             }
@@ -59,10 +59,11 @@ private fun TemperatureScale(w: WeatherReading, d: (Double) -> Int) {
     val low = d(w.low)
     val steps = (d(w.high) - low).coerceAtLeast(1)
     val now = (d(w.temperature) - low).coerceIn(0, steps)
-    val track = Ink.Line
     val paper = Ink.Paper
+    val track = paper.copy(alpha = .38f)
+    val lift = LocalTextLift.current != null
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Mono("$low°", 18, color = Ink.Muted)
+        Mono("$low°", 18, color = paper.copy(alpha = .8f))
         Spacer(Modifier.width(14.px))
         Canvas(Modifier.width(176.px).height(22.px).semantics { contentDescription = "Now ${d(w.temperature)}°" }) {
             val dot = size.height * .36f
@@ -71,22 +72,31 @@ private fun TemperatureScale(w: WeatherReading, d: (Double) -> Int) {
             val y = size.height / 2
             fun at(i: Int) = dot + (size.width - 2 * dot) * i / steps
             val x = at(now)
+            if (lift) {   // a soft dark line under the scale, like the text's shadow
+                val shade = Color.Black.copy(alpha = .35f)
+                drawLine(shade, Offset(at(0), y + 1.5f), Offset(at(steps), y + 1.5f), line * 3)
+                drawCircle(shade, dot * 1.5f, Offset(x, y + 1.5f))
+            }
             drawLine(track, Offset(at(0), y), Offset(at(steps), y), line)
-            drawLine(paper.copy(alpha = .6f), Offset(at(0), y), Offset(x, y), line)
-            for (i in 0..steps) drawLine(if (i <= now) paper.copy(alpha = .6f) else track, Offset(at(i), y - mark), Offset(at(i), y + mark), line)
+            drawLine(paper.copy(alpha = .85f), Offset(at(0), y), Offset(x, y), line)
+            for (i in 0..steps) drawLine(if (i <= now) paper.copy(alpha = .85f) else track, Offset(at(i), y - mark), Offset(at(i), y + mark), line)
             drawCircle(paper.copy(alpha = .18f), size.height / 2, Offset(x, y))
             drawCircle(paper, dot, Offset(x, y))
         }
         Spacer(Modifier.width(14.px))
-        Mono("${d(w.high)}°", 18, color = Ink.Muted)
+        Mono("${d(w.high)}°", 18, color = paper.copy(alpha = .8f))
     }
 }
 
 /** A small icon drawn from rows of '#' (ink), on whole screen pixels so every square is equally sharp. */
 @Composable
 fun PixelIcon(rows: List<String>, ink: Color, cell: Int = 2, modifier: Modifier = Modifier) {
+    val lift = LocalTextLift.current != null
     Canvas(modifier.size((rows[0].length * cell).px, (rows.size * cell).px)) {
         val c = (size.width / rows[0].length).toInt().coerceAtLeast(1).toFloat()
+        if (lift) rows.forEachIndexed { y, row ->   // the shadow: the same squares, dark, one square lower
+            row.forEachIndexed { x, ch -> if (ch == '#') drawRect(Color.Black.copy(alpha = .4f), Offset(x * c, y * c + c * .75f), Size(c, c)) }
+        }
         rows.forEachIndexed { y, row ->
             row.forEachIndexed { x, ch -> if (ch == '#') drawRect(ink, Offset(x * c, y * c), Size(c, c)) }
         }

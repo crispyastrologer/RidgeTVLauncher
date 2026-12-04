@@ -120,6 +120,15 @@ val Number.px: Dp
 val Number.tx: TextUnit
     @Composable @ReadOnlyComposable get() = (toFloat() * LocalUnit.current / LocalDensity.current.fontScale).sp
 
+/**
+ * Small text over a photo: a soft dark shadow so light ink still reads on bright sky or snow. The home
+ * header turns it on for its lines; it's never used with dark ink (light wallpapers).
+ */
+val LocalTextLift = androidx.compose.runtime.staticCompositionLocalOf<androidx.compose.ui.graphics.Shadow?> { null }
+
+/** The lift for small home-screen text: tight and fairly dark, so it reads as contrast, not as a halo. */
+val TextLift = androidx.compose.ui.graphics.Shadow(Color(0x99000000), androidx.compose.ui.geometry.Offset(0f, 1.5f), blurRadius = 10f)
+
 @Composable
 fun Mono(
     text: String,
@@ -141,6 +150,7 @@ fun Mono(
             fontSize = size.tx,
             letterSpacing = tracking.tx,
             color = color,
+            shadow = LocalTextLift.current,
         ),
     )
 }

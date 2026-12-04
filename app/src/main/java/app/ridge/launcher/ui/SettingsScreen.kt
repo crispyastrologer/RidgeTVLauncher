@@ -1016,9 +1016,8 @@ private fun StyleSection(
 
     SettingRow(Modifier.focusRestorer().focusGroup()) {
         Sans("Dock background", 28, Modifier.weight(1f), weight = FontWeight.Medium)
-        listOf("Clear", "Light", "Medium", "Strong").forEachIndexed { level, name ->
-            Pill(name, on = settings.dockFrost == level, onClick = { onUpdate { it.copy(dockFrost = level) } })
-        }
+        Pill("Glass", on = settings.dockFrost > 0, onClick = { onUpdate { it.copy(dockFrost = 1) } })
+        Pill("Off", on = settings.dockFrost == 0, onClick = { onUpdate { it.copy(dockFrost = 0) } })
     }
     Spacer(Modifier.height(18.px))
 

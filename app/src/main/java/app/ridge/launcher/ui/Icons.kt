@@ -31,7 +31,7 @@ fun AppIcon(app: LaunchableApp, modifier: Modifier = Modifier, onLight: Boolean 
         // The logo in the app's own colour, lifted so dark brands still read on the dark disc.
         "tint" -> Glyph(app, if (onLight) brandOnLight(app) else brandOnDark(app), modifier)
         // A white logo on a soft disc of the app's colour; the focus ring shows focus, so it stays coloured.
-        "disc" -> app.tile?.let { Image(it, app.label, modifier, contentScale = ContentScale.Crop) }
+        "disc" -> app.tile?.let { Image(it, app.label, modifier, contentScale = ContentScale.Crop, filterQuality = androidx.compose.ui.graphics.FilterQuality.High) }
             ?: Box(modifier.background(brandDisc(app))) { Glyph(app, Color.White, Modifier.fillMaxSize()) }
         "dot" -> DotIcon(app.dots, ink, modifier)
         else -> Image(app.icon, app.label, modifier, contentScale = ContentScale.Crop)
