@@ -44,13 +44,13 @@ Fonts (Google Fonts): Doto 900 for the clock, Space Mono for labels (uppercase, 
 - Footer: key hints in Space Mono 16 px at the bottom of the right side ("OK SELECT", "BACK SECTIONS").
 
 ## Wallpaper scenes
-All on a 1920 × 1080 viewBox, with the red sun (r 46) in the back layer and the last front layer #0A0A0A. Front layers should reach roughly y 440 to 500 across the middle, so they cover the bottom of the digits.
+All on a 1920 × 1080 viewBox, with the red sun (r 46) in the back layer and the last front layer #0A0A0A. Front layers should reach roughly y 400 to 455 across the middle (the dot clock's digits end near y 472), so they cover the bottom of the digits.
 | Scene | Sky gradient | Back | Middle |
 |---|---|---|---|
 | Mountains | #1E2023 → #3A3B3D → #77736C → #2A2B2D | ridge #4A4B4D | ridge #232427 |
 | Dunes | #221F1C → #4A423A → #857767 → #2A2521 | dune #5E554B | dune #2E2925 |
 | Skyline | #1C1E24 → #34363E → #6E6A66 → #26272B | far towers #45464B | near towers #222327 |
-| Sea | #1E2124 → #3B3E41 → #7C7A74 → #2A2C2F | headland #4A4B4D | sea #26292C, horizon at y 455, red sun reflections |
+| Sea | #1E2124 → #3B3E41 → #7C7A74 → #2A2C2F | headland #4A4B4D | sea #26292C, horizon at y 425, red sun reflections |
 
 Your photo: cover crop, clock in front, scrim rgba(0,0,0,0.6) at the top fading to 0.15, and 0.75 at the bottom.
 

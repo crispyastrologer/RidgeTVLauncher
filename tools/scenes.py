@@ -145,44 +145,34 @@ def faces(fn, peaks, base, side=-1, width=0.55, step=6):
 
 
 def mountains():
-    far_p = [(90, 120, .5, .62), (430, 190, .42, .58), (610, 150, .7, .5), (1010, 140, .45, .5), (1290, 230, .62, .44), (1450, 170, .5, .7), (1820, 150, .48, .5)]
-    mid_p = [(-60, 130, .6, .66), (300, 160, .72, .52), (520, 110, .5, .8), (860, 150, .66, .6), (1160, 120, .5, .75), (1530, 200, .58, .64), (1900, 140, .7, .5)]
-    near_p = [(150, 100, .5, .4), (520, 70, .4, .6), (760, 140, .52, .46), (1240, 90, .4, .5), (1620, 150, .55, .42), (2000, 90, .5, .5)]
-    far = peaks_fn(far_p, 560, 11, 5, 9)
-    mid = peaks_fn(mid_p, 600, 23, 7, 6)
-    near = peaks_fn(near_p, 610, 37, 9, 7)       # in front of the clock: its peaks cover the digits' feet
-    hills = peaks_fn([(300, 70, .25, .3), (980, 55, .2, .25), (1600, 80, .3, .22)], 800, 51, 6, 4)
-    ground_n = fbm(71, 3, 1.6)
-    ground = lambda x: 900 + ground_n(x / W) * 16
-
-    rnd = random.Random(5)
-    pines = []
-    for cx, spread, count in ((260, 170, 22), (1500, 220, 30), (900, 90, 9)):
-        for _ in range(count):
-            x = cx + rnd.gauss(0, spread / 2)
-            h = rnd.uniform(24, 54) * (1 - abs(x - cx) / (spread * 1.6))
-            if h < 12:
-                continue
-            pines.append(tri(x, hills(x) + 8, h * 0.38, h))
+    # Calm, broad ranges with little fine detail. The clock's digits span about y 222 to 472 and x 430 to
+    # 1500: the near range (in front of the clock) rises to about y 400 to 440 there, so its peaks cut
+    # across the digits' feet.
+    far_p = [(120, 150, .45, .55), (700, 200, .42, .5), (1250, 230, .5, .42), (1800, 170, .45, .5)]
+    mid_p = [(-40, 150, .55, .6), (420, 170, .6, .5), (1000, 140, .5, .55), (1560, 190, .5, .58)]
+    near_p = [(200, 130, .45, .4), (640, 205, .5, .45), (1060, 165, .42, .48), (1440, 215, .48, .45), (1980, 120, .5, .5)]
+    far = peaks_fn(far_p, 520, 11, 2, 4)
+    mid = peaks_fn(mid_p, 560, 23, 2.5, 4)
+    near = peaks_fn(near_p, 640, 37, 3, 4)
+    hills = peaks_fn([(380, 60, .18, .22), (1500, 70, .22, .18)], 820, 51, 2, 3)
+    ground_n = fbm(71, 2, 1.2)
+    ground = lambda x: 920 + ground_n(x / W) * 10
     back = [
-        layer(ridge_path(far), 0xFF6E6B66, 0xFF64615D, 340, 600),
-        layer(faces(far, far_p, 560), 0x26000000, 0x00000000, 330, 580, clip=True),
-        layer(rect(0, 470, W, 170), 0x00FFFFFF, 0x1AFFFFFF, 470, 640, role='haze'),  # valley haze
-        layer(ridge_path(mid), 0xFF505053, 0xFF424346, 400, 660),
-        layer(faces(mid, mid_p, 600), 0x3A000000, 0x00000000, 390, 630, clip=True),
+        layer(ridge_path(far), 0xFF6E6B66, 0xFF64615D, 300, 560),
+        layer(rect(0, 440, W, 170), 0x00FFFFFF, 0x1AFFFFFF, 440, 610, role='haze'),  # valley haze
+        layer(ridge_path(mid), 0xFF505053, 0xFF424346, 380, 620),
     ]
     front = [
-        layer(ridge_path(near), 0xFF303135, 0xFF242528, 450, 760),
-        layer(faces(near, near_p, 610), 0x4D000000, 0x00000000, 450, 650, clip=True),
-        layer(rect(0, 660, W, 260), 0x00FFFFFF, 0x12FFFFFF, 660, 780, role='haze'),  # low mist (runs on under the hills)
-        layer(ridge_path(hills), 0xFF18181A, 0xFF111112, 700, 940),
-        layer(' '.join(pines), 0xFF0E0E0F, 0xFF0E0E0F, 700, 900),
-        layer(ridge_path(ground), 0xFF0B0B0C, 0xFF060606, 880, 1080),
+        layer(ridge_path(near), 0xFF303135, 0xFF242528, 420, 760),
+        layer(faces(near, near_p, 640), 0x40000000, 0x00000000, 420, 680, clip=True),
+        layer(rect(0, 660, W, 260), 0x00FFFFFF, 0x10FFFFFF, 660, 800, role='haze'),  # low mist
+        layer(ridge_path(hills), 0xFF18181A, 0xFF111112, 720, 960),
+        layer(ridge_path(ground), 0xFF0B0B0C, 0xFF060606, 900, 1080),
     ]
     return {
         'id': 'mountains', 'label': 'Mountains',
         'sky': [0xFF16181B, 0xFF34363B, 0xFF847E75, 0xFF57534D],
-        'sun': [1680, 290], 'sunR': 44,
+        'sun': [1720, 270], 'sunR': 44,
         'back': back, 'front': front, 'glints': [],
     }
 
@@ -216,7 +206,8 @@ def dunes():
     back += [layer(rect(0, 470, W, 140), 0x00FFE9C8, 0x1CFFE9C8, 470, 610, role='haze')]
     back += dune_range([(560, 140, 900), (1420, 175, 1000)], 600, 0xFF6A5C4E, 0xFF5A4E42, 420, 680, 0xFF362E27, 0.6)
     front = []
-    front += dune_range([(120, 130, 800), (930, 155, 900), (1760, 135, 800)], 640, 0xFF473E35, 0xFF3A322B, 470, 780, 0xFF221D19, 0.65)
+    # In front of the clock: crests at about y 420 to 450 across the digits, so the clock sits behind them.
+    front += dune_range([(330, 205, 900), (1180, 220, 1000), (1900, 150, 800)], 650, 0xFF473E35, 0xFF3A322B, 420, 780, 0xFF221D19, 0.65)
     front += dune_range([(520, 120, 1100), (1500, 110, 1000)], 860, 0xFF29241F, 0xFF201C18, 720, 960, 0xFF100E0C, 0.7)
     front += dune_range([(260, 70, 1200), (1250, 90, 1300)], 1000, 0xFF14120F, 0xFF0C0B0A, 900, 1080, 0xFF060505, 0.7)
     return {
@@ -232,28 +223,28 @@ def dunes():
 def skyline():
     rnd = random.Random(8)
 
-    def city(seed, base, hmin, hmax, wmin, wmax, detail):
+    def city(seed, base, hmin, hmax, wmin, wmax, detail, towers=True):
         r = random.Random(seed)
         x, parts, tops = -10, [], []
         while x < W + 10:
             w = r.uniform(wmin, wmax)
-            h = r.uniform(hmin, hmax) * (1.35 if r.random() < 0.12 else 1.0)
+            h = r.uniform(hmin, hmax) * (1.35 if towers and r.random() < 0.12 else 1.0)
             top = base - h
             parts.append(rect(x, top, w + 1, H - top))
             tops.append((x, top, w))
-            if detail and r.random() < 0.5:  # setback crown
-                cw = w * r.uniform(0.4, 0.7)
-                ch = r.uniform(14, 40)
+            if detail and r.random() < 0.25:  # an occasional setback crown, no masts
+                cw = w * r.uniform(0.45, 0.65)
+                ch = r.uniform(18, 34)
                 parts.append(rect(x + (w - cw) / 2, top - ch, cw, ch + 1))
-                if r.random() < 0.5:  # mast
-                    parts.append(rect(x + w / 2 - 1.5, top - ch - r.uniform(30, 80), 3, 80))
             x += w + (r.uniform(0, 10) if r.random() < 0.3 else 0)
         return ' '.join(parts), tops
 
-    far, _ = city(1, 520, 60, 170, 30, 70, False)
-    mid, _ = city(2, 560, 90, 230, 45, 110, True)
-    near, near_tops = city(3, 640, 120, 200, 70, 150, True)   # in front of the clock
-    low, low_tops = city(4, 860, 40, 120, 90, 200, False)
+    # Fewer, wider blocks than before. The near blocks stand in front of the clock with their roofs at about
+    # y 400 to 455, so the digits' feet are behind them.
+    far, _ = city(1, 500, 70, 160, 60, 120, False)
+    mid, _ = city(2, 540, 90, 200, 80, 160, True)
+    near, near_tops = city(3, 650, 182, 262, 70, 150, False, towers=False)   # in front of the clock: even roofs
+    low, low_tops = city(4, 870, 40, 100, 160, 300, False)
 
     # Lit windows on the near and low blocks: a sparse dot grid, warm and faint.
     windows = []
@@ -261,7 +252,7 @@ def skyline():
         for x, top, w in tops:
             for wy in range(int(top) + 18, H - 40, spacing):
                 for wx in range(int(x) + 10, int(x + w) - 8, spacing):
-                    if rnd.random() < 0.07:
+                    if rnd.random() < 0.03:
                         windows.append(rect(wx, wy, 3, 4))
     back = [
         layer(far, 0xFF5B5A5D, 0xFF4E4E52, 340, 620),
@@ -288,7 +279,7 @@ def skyline():
 # ---------------------------------------------------------------- sea
 
 def sea():
-    horizon = 470
+    horizon = 425   # above the digits' feet (about y 472): the clock sets into the sea
     head_n = fbm(13, 5, 1.6)
     def headland(x):  # a cliff on the left falling into the sea
         if x > 760:
@@ -341,7 +332,7 @@ def sea():
     return {
         'id': 'sea', 'label': 'Sea',
         'sky': [0xFF171A1E, 0xFF353A40, 0xFF8A8780, 0xFF60605D],
-        'sun': [1680, 330], 'sunR': 44,
+        'sun': [1680, 300], 'sunR': 44,
         'back': back, 'front': front, 'glints': glints,
     }
 
@@ -378,7 +369,10 @@ def svg_preview(s, path, clock='14:21', accent=0xFFFF4D2E):
             prev[0] = l['d']
     for l in s['back']:
         emit(l, i); i += 1
-    out.append('<text x="960" y="470" text-anchor="middle" font-family="Inter, Segoe UI, sans-serif" font-weight="700" font-size="340" letter-spacing="-14" fill="#F2F2F0">%s</text>' % clock)
+    # The dot clock's area on the TV: x 430 to 1500, y 222 to 472, as rows of squares.
+    for y in range(222, 472, 36):
+        for x in range(430, 1500, 36):
+            out.append('<rect x="%d" y="%d" width="30" height="30" rx="3" fill="#F2F2F0"/>' % (x, y))
     for l in s['front']:
         emit(l, i); i += 1
     for x, y, w, h, a in s['glints']:
