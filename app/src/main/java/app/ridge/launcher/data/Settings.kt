@@ -56,6 +56,8 @@ data class LauncherSettings(
     val dockFrost: Int = 2,
     /** How solid the big clock is, in percent: 100 solid, 80 soft, 60 glass (the wallpaper shows through). */
     val clockOpacity: Int = 80,
+    /** Photos wallpaper: 0 follows the time of day and the weather; 5, 15 or 30 shows any photo that's on, changing every that many minutes. */
+    val photoShuffle: Int = 0,
 ) {
     val activeProfile: Profile get() = profiles.firstOrNull { it.id == activeProfileId } ?: profiles.first()
     val weatherActive: Boolean get() = showWeather && place != null
@@ -94,6 +96,7 @@ private object Keys {
     val firstRunDone = booleanPreferencesKey("first_run_done")
     val dockFrost = androidx.datastore.preferences.core.intPreferencesKey("dock_frost")
     val clockOpacity = androidx.datastore.preferences.core.intPreferencesKey("clock_opacity")
+    val photoShuffle = androidx.datastore.preferences.core.intPreferencesKey("photo_shuffle")
     val dockFrosted = booleanPreferencesKey("dock_frosted")   // before frost levels: on became medium
 }
 
@@ -130,14 +133,16 @@ class SettingsRepository(private val context: Context) {
             iconStyle = p[Keys.iconStyle] ?: defaults.iconStyle,
             clockBehind = p[Keys.clockBehind] ?: defaults.clockBehind,
             hiddenApps = p[Keys.hiddenApps]?.split(',')?.filter { it.isNotBlank() }?.toSet() ?: defaults.hiddenApps,
-            hiddenPhotos = p[Keys.hiddenPhotos]?.split(',')?.filter { it.isNotBlank() }?.toSet() ?: defaults.hiddenPhotos,
-            pinnedPhoto = p[Keys.pinnedPhoto]?.takeIf { it.isNotBlank() },
+            hiddenPhotos = p[Keys.hiddenPhotos]?.split(',')?.filter { it.isNotBlank() }
+                ?.map { Photos.RENAMED[it] ?: it }?.toSet() ?: defaults.hiddenPhotos,
+            pinnedPhoto = p[Keys.pinnedPhoto]?.takeIf { it.isNotBlank() }?.let { Photos.RENAMED[it] ?: it },
             musicCaption = p[Keys.musicCaption] ?: defaults.musicCaption,
             musicHours = p[Keys.musicHours] ?: defaults.musicHours,
             recordingPaused = p[Keys.recordingPaused] ?: defaults.recordingPaused,
             // Households set up before the walkthrough existed already have profiles saved: skip it for them.
             firstRunDone = p[Keys.firstRunDone] ?: (p[Keys.profiles] != null),
             clockOpacity = p[Keys.clockOpacity] ?: defaults.clockOpacity,
+            photoShuffle = p[Keys.photoShuffle] ?: defaults.photoShuffle,
             dockFrost = p[Keys.dockFrost] ?: p[Keys.dockFrosted]?.let { if (it) 2 else 0 } ?: defaults.dockFrost,
         )
     }
@@ -165,6 +170,7 @@ class SettingsRepository(private val context: Context) {
         p[Keys.firstRunDone] = s.firstRunDone
         p[Keys.dockFrost] = s.dockFrost
         p[Keys.clockOpacity] = s.clockOpacity
+        p[Keys.photoShuffle] = s.photoShuffle
     }
 
     private fun encodeProfiles(list: List<Profile>): String =

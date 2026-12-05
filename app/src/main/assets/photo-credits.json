@@ -35,31 +35,13 @@
   "source": "https://commons.wikimedia.org/wiki/File:Sunny_mist_in_the_mountains_at_golden_hour,_South-West_view_from_Mount_Nam_Xay,_Vang_Vieng,_Laos.jpg",
   "title": "Sunny mist in the mountains at golden hour, South-West view from Mount Nam Xay, Vang Vieng, Laos"
  },
- "dawn-cloudy-3": {
-  "author": "JJ Harrison",
-  "licence": "CC BY-SA 2.5",
-  "source": "https://commons.wikimedia.org/wiki/File:Tessellated_Pavement_Sunrise_Landscape.jpg",
-  "title": "Tessellated Pavement at sunrise, Tasmania"
- },
- "dawn-dust-1": {
-  "author": "Giles Laurent",
-  "licence": "CC BY-SA 4.0",
-  "source": "https://commons.wikimedia.org/wiki/File:006_Dune_45_in_Sossusvlei_at_sunrise_Photo_by_Giles_Laurent.jpg",
-  "title": "Dune 45 in Sossusvlei at sunrise"
- },
- "dawn-fog-1": {
-  "author": "Sergey Pesterev",
-  "licence": "CC BY-SA 4.0",
-  "source": "https://commons.wikimedia.org/wiki/File:Sunrise_at_Maligne_lake.jpg",
-  "title": "Sunrise at Maligne lake"
- },
- "dawn-fog-2": {
+ "dawn-cloudy-5": {
   "author": "Thomas Bresson",
   "licence": "CC BY 3.0",
   "source": "https://commons.wikimedia.org/wiki/File:Vallee-brouillard.jpg",
   "title": "Vallee-brouillard"
  },
- "dawn-fog-3": {
+ "dawn-cloudy-6": {
   "author": "Basile Morin",
   "licence": "CC BY-SA 4.0",
   "source": "https://commons.wikimedia.org/wiki/File:Karst_peaks_with_sea_of_clouds_at_sunrise,_South_view_from_the_top_of_Mount_Nam_Xay,_Vang_Vieng,_Laos.jpg",
@@ -77,11 +59,77 @@
   "source": "https://github.com/Seagey/couch-tv",
   "title": "Misty hills at dawn"
  },
- "day-clear-1": {
+ "dawn-haze-5": {
+  "author": "Wilfredo Rodríguez (Wilfredor)",
+  "licence": "CC0",
+  "source": "https://commons.wikimedia.org/wiki/File:San_Juan_Valley.jpg",
+  "title": "San Juan Bautista Valley, Margarita Island, Venezuela"
+ },
+ "dawn-haze-6": {
   "author": "Jakub Fryš",
   "licence": "CC BY-SA 4.0",
-  "source": "https://commons.wikimedia.org/wiki/File:Castle_Mountain.jpg",
-  "title": "Castle Mountain"
+  "source": "https://commons.wikimedia.org/wiki/File:Three_Sisters_from_Police_Creek.jpg",
+  "title": "Three Sisters from Policeman Creek, Canmore, Alberta"
+ },
+ "dawn-haze-7": {
+  "author": "Ermell",
+  "licence": "CC BY-SA 4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Peking_Sommerpalast_Kunming_Lake-20071020-RM-101124.jpg",
+  "title": "Kunming Lake, Summer Palace, Beijing"
+ },
+ "dawn-haze-8": {
+  "author": "Basile Morin",
+  "licence": "CC BY-SA 4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Pink_sunrise_over_ponds_in_the_Tumuli_Park_of_Gyeongju_Historic_Site_Wolseong_District_South_Korea.jpg",
+  "title": "Pink sunrise over ponds in the Tumuli Park, Gyeongju, South Korea"
+ },
+ "dawn-haze-9": {
+  "author": "Rocky Masum",
+  "licence": "CC BY-SA 4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Sunrise_at_Sajek_Valley.jpg",
+  "title": "Sunrise at Sajek Valley, Bangladesh"
+ },
+ "dawn-rain-1": {
+  "author": "Dominicus Johannes Bergsma",
+  "licence": "CC BY-SA 4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Wijnjeterper_Schar,_Natura_2000-gebied_provincie_Friesland_04.jpg",
+  "title": "Heavy rain over Wijnjeterper Schar, Friesland"
+ },
+ "dawn-rain-2": {
+  "author": "Dominicus Johannes Bergsma",
+  "licence": "CC BY-SA 4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Wijnjeterper_Schar,_Natura_2000-gebied_provincie_Friesland_06.jpg",
+  "title": "Heavy rain over Wijnjeterper Schar, Friesland"
+ },
+ "dawn-rain-3": {
+  "author": "Michielverbeek",
+  "licence": "CC BY-SA 4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Weyregg_am_Attersee,_vanaf_Attersee_am_Attersee_2e_poging_foto6_2017-08-11_17.00.jpg",
+  "title": "Weyregg am Attersee, from Attersee am Attersee"
+ },
+ "dawn-rain-4": {
+  "author": "Michielverbeek",
+  "licence": "CC BY-SA 4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Plomberg,_panorama_vanaf_Mondsee_foto7_2017-08-12_17.54.jpg",
+  "title": "Plomberg, panorama from Mondsee"
+ },
+ "dawn-rain-5": {
+  "author": "Aneta p",
+  "licence": "CC BY 4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Zorza_polarna_i_perseid.jpg",
+  "title": "Aurora and Perseids over Poland"
+ },
+ "dawn-rain-6": {
+  "author": "Michielverbeek",
+  "licence": "CC BY-SA 4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Tussen_Steinbach_en_Weissenbach,_der_Attersee_foto8_2017-08-12_13.37.jpg",
+  "title": "Between Steinbach and Weissenbach, the Attersee"
+ },
+ "dawn-rain-7": {
+  "author": "Michielverbeek",
+  "licence": "CC BY-SA 4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Tussen_Burgau_en_Unterach,_der_Attersee_foto5_2017-08-12_14.08.jpg",
+  "title": "Between Burgau and Unterach, the Attersee"
  },
  "day-clear-11": {
   "author": "AI-generated for couch-tv (not a real place)",
@@ -119,18 +167,6 @@
   "source": "https://commons.wikimedia.org/wiki/File:%D0%9F%D0%B0%D0%B3%D0%BE%D1%80%D0%B1%D0%B8_%D0%BD%D0%B0%D0%B4_%D0%94%D0%BD%D1%96%D1%81%D1%82%D1%80%D0%BE%D0%BC._%D0%9F%D0%B0%D0%BD%D0%BE%D1%80%D0%B0%D0%BC%D0%B0.jpg",
   "title": "Hills above the Dniester, Ukraine"
  },
- "day-clear-6": {
-  "author": "Jörg Braukmann",
-  "licence": "CC BY-SA 4.0",
-  "source": "https://commons.wikimedia.org/wiki/File:Sommet_de_la_Dune_du_Pilat.jpg",
-  "title": "Sommet de la Dune du Pilat"
- },
- "day-clear-7": {
-  "author": "Vyacheslav Argenberg",
-  "licence": "CC BY 4.0",
-  "source": "https://commons.wikimedia.org/wiki/File:Pigeon_Rocks_of_Beirut,_Rock_of_Raouche,_Beirut,_Lebanon.jpg",
-  "title": "Pigeon Rocks (Raouché), Beirut, Lebanon"
- },
  "day-cloudy-1": {
   "author": "Basile Morin",
   "licence": "CC BY-SA 4.0",
@@ -143,43 +179,13 @@
   "source": "https://commons.wikimedia.org/wiki/File:%D0%93%D0%BE%D1%80%D0%B0_%D0%9F%D0%B5%D1%82%D1%80%D0%BE%D1%81_%D1%83_%D0%BF%D1%80%D0%BE%D0%BC%D0%B5%D0%BD%D1%8F%D1%85_%D1%81%D0%BE%D0%BD%D1%86%D1%8F.jpg",
   "title": "Mount Petros in the sun, Carpathians, Ukraine"
  },
- "day-cloudy-3": {
-  "author": "kallerna",
-  "licence": "CC BY-SA 4.0",
-  "source": "https://commons.wikimedia.org/wiki/File:Vihren_%26_Kutelo_Pirin_Mountains_Bulgaria_2025.jpg",
-  "title": "Vihren & Kutelo Pirin Mountains Bulgaria"
- },
- "day-cloudy-4": {
-  "author": "Basile Morin",
-  "licence": "CC BY-SA 4.0",
-  "source": "https://commons.wikimedia.org/wiki/File:Water_reflection_of_karst_mountains,_wooden_hut,_trees_and_colorful_clouds_at_sunset_with_green_paddy_fields,_Vang_Vieng,_Laos.jpg",
-  "title": "Water reflection of karst mountains, wooden hut, trees and colorful clouds at sunset with green paddy fields, Vang Vieng, Laos"
- },
  "day-cloudy-5": {
   "author": "Cksaad",
   "licence": "CC BY-SA 4.0",
   "source": "https://commons.wikimedia.org/wiki/File:Jounieh_Bay_From_Tabarja.jpg",
   "title": "Jounieh Bay from Tabarja, Lebanon"
  },
- "day-dust-1": {
-  "author": "Saudi Press Agency (SPA)",
-  "licence": "CC BY-SA 4.0",
-  "source": "https://commons.wikimedia.org/wiki/File:Uruq_Bani_Ma%27arid_Reserve,_Saudi_Arabia_(2025).jpg",
-  "title": "Uruq Bani Ma'arid Reserve, Saudi Arabia (2025)"
- },
- "day-dust-3": {
-  "author": "Clément Bardot",
-  "licence": "CC BY-SA 4.0",
-  "source": "https://commons.wikimedia.org/wiki/File:Dunes,_D%C3%A9sert_du_Thar.jpg",
-  "title": "Dunes, Désert du Thar"
- },
- "day-dust-4": {
-  "author": "Diego Delso",
-  "licence": "CC BY-SA 4.0",
-  "source": "https://commons.wikimedia.org/wiki/File:Sossusvlei,_Namibia,_2018-08-06,_DD_040.jpg",
-  "title": "Sossusvlei, Namibia, 2018-08-06,"
- },
- "day-fog-3": {
+ "day-cloudy-6": {
   "author": "AI-generated for couch-tv (not a real place)",
   "licence": "Free to use (couch-tv)",
   "source": "https://github.com/Seagey/couch-tv",
@@ -203,17 +209,35 @@
   "source": "https://commons.wikimedia.org/wiki/File:View_of_Kadisha_Valley_in_clouds,_Lebanon.jpg",
   "title": "The Kadisha Valley in the clouds, Lebanon"
  },
+ "day-haze-6": {
+  "author": "Diego Delso",
+  "licence": "CC BY-SA 4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Sossusvlei,_Namibia,_2018-08-06,_DD_040.jpg",
+  "title": "Sossusvlei, Namibia, 2018-08-06,"
+ },
  "day-rain-1": {
   "author": "Michal Klajban",
   "licence": "CC BY-SA 4.0",
   "source": "https://commons.wikimedia.org/wiki/File:Rain_over_Beinn_Eich,_Luss_Hills,_Scotland.jpg",
   "title": "Rain over Beinn Eich, Luss Hills, Scotland"
  },
- "day-rain-2": {
-  "author": "W.carter",
+ "day-rain-10": {
+  "author": "Martin Falbisoner",
   "licence": "CC BY-SA 4.0",
-  "source": "https://commons.wikimedia.org/wiki/File:Dark_rain_clouds_departing_over_Brofjorden.jpg",
-  "title": "Dark rain clouds departing over Brofjorden"
+  "source": "https://commons.wikimedia.org/wiki/File:Icelandic_Landscape_near_Neskaupsta%C3%B0ur_July_2014.JPG",
+  "title": "Icelandic landscape near Neskaupstaður"
+ },
+ "day-rain-11": {
+  "author": "Samudra Bikash Hazarika; derivative work UnpetitproleX",
+  "licence": "CC BY-SA 4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Breathtaking_beauty_of_Dzukou_Valley_in_Manipur-Nagaland_border_(edit).jpg",
+  "title": "Dzukou Valley, Manipur-Nagaland border, India"
+ },
+ "day-rain-12": {
+  "author": "Adarsh Patel",
+  "licence": "CC BY-SA 4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Grassland_near_Chandra_Taal_(Lake),_HP,_India,_D35_7232_nx01.jpg",
+  "title": "Grassland near Chandra Taal, Himachal Pradesh, India"
  },
  "day-rain-4": {
   "author": "Basile Morin",
@@ -221,17 +245,35 @@
   "source": "https://commons.wikimedia.org/wiki/File:Submerged_tree_under_a_dark_and_cloudy_sky_in_Si_Phan_Don.jpg",
   "title": "Submerged tree under a dark and cloudy sky in Si Phan Don"
  },
- "night-clear-1": {
-  "author": "EduardoMSNeves",
+ "day-rain-5": {
+  "author": "Acroterion",
   "licence": "CC BY-SA 4.0",
-  "source": "https://commons.wikimedia.org/wiki/File:Pedra_Azul_Milky_Way.jpg",
-  "title": "Pedra Azul Milky Way"
+  "source": "https://commons.wikimedia.org/wiki/File:Sawtooth_Valley_ID1.jpg",
+  "title": "Sawtooth Valley, Idaho"
  },
- "night-clear-2": {
-  "author": "Benh LIEU SONG",
+ "day-rain-6": {
+  "author": "Matthew Hadley; derivative work Ximonic",
+  "licence": "CC BY 1.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Azerbajiani_landscape_-_Another_version.jpg",
+  "title": "Khinalug valley, Azerbaijan"
+ },
+ "day-rain-7": {
+  "author": "Diliff",
+  "licence": "CC BY-SA 3.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Glacier_Point_at_Sunset,_Yosemite_NP,_CA,_US_-_Diliff.jpg",
+  "title": "Glacier Point at sunset, Yosemite"
+ },
+ "day-rain-8": {
+  "author": "Uoaei1",
+  "licence": "CC BY-SA 3.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Blassenstein_Erlauftal_mit_Nebel_02_Panorama.JPG",
+  "title": "Erlauf valley in fog from Blassenstein, Lower Austria"
+ },
+ "day-rain-9": {
+  "author": "Godot13",
   "licence": "CC BY-SA 4.0",
-  "source": "https://commons.wikimedia.org/wiki/File:Savault_Chapel_Under_Milky_Way_BLS.jpg",
-  "title": "Savault Chapel Under Milky Way BLS"
+  "source": "https://commons.wikimedia.org/wiki/File:ARG-2016-Aerial-Tierra_del_Fuego_(Ushuaia)%E2%80%93Valle_Carbajal_01.jpg",
+  "title": "Valle Carbajal from the air, Tierra del Fuego"
  },
  "night-clear-3": {
   "author": "Giles Laurent",
@@ -257,17 +299,113 @@
   "source": "https://commons.wikimedia.org/wiki/File:Lofoten,_Norway_(Unsplash).jpg",
   "title": "Lofoten, Norway"
  },
- "night-cloudy-2": {
-  "author": "Wilfredor",
+ "night-cloudy-10": {
+  "author": "Agnes Monkelbaan",
   "licence": "CC BY-SA 4.0",
-  "source": "https://commons.wikimedia.org/wiki/File:Qu%C3%A9bec_city_at_night,_view_from_L%C3%A9vis_city.jpg",
-  "title": "Québec city at night, view from Lévis city"
+  "source": "https://commons.wikimedia.org/wiki/File:Breil-Brigels._(actm)_02.jpg",
+  "title": "Lag da Breil, Breil/Brigels, Switzerland"
+ },
+ "night-cloudy-11": {
+  "author": "Christian Ferrer",
+  "licence": "CC BY 4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:%C3%89tang_de_Thau_and_S%C3%A8te.jpg",
+  "title": "Étang de Thau and Sète"
+ },
+ "night-cloudy-12": {
+  "author": "Radomianin",
+  "licence": "CC BY-SA 4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Church,_castle_and_lake_of_Ivenack,_NW_view.jpg",
+  "title": "Church, castle and lake of Ivenack"
+ },
+ "night-cloudy-13": {
+  "author": "Argiriskaramouzas",
+  "licence": "CC BY-SA 4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:%CE%9C%CE%B5%CF%84%CE%B5%CF%89%CF%81%CE%B1_by_night.jpg",
+  "title": "Meteora by night, Kalambaka, Greece"
+ },
+ "night-cloudy-14": {
+  "author": "Jakub Hałun",
+  "licence": "CC BY-SA 4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:View_of_the_misty_Tengger_caldera_from_Bromo_mountain,_20220820_0550_9437.jpg",
+  "title": "Misty Tengger caldera from Mount Bromo, Java"
  },
  "night-cloudy-3": {
   "author": "King of Hearts",
   "licence": "CC BY-SA 4.0",
   "source": "https://commons.wikimedia.org/wiki/File:Lower_Manhattan_from_Jersey_City_September_2020_panorama.jpg",
   "title": "Lower Manhattan from Jersey City September 2020 panorama"
+ },
+ "night-cloudy-6": {
+  "author": "Pudelek",
+  "licence": "CC BY-SA 4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Swedish_landscape_near_Mj%C3%B6lby_(by_Pudelek)_02.jpg",
+  "title": "Swedish landscape near Mjölby"
+ },
+ "night-cloudy-7": {
+  "author": "Sergey Pesterev",
+  "licence": "CC BY-SA 4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Rockies_in_the_morning.jpg",
+  "title": "Canadian Rockies in the morning, Banff"
+ },
+ "night-cloudy-8": {
+  "author": "Michal Klajban",
+  "licence": "CC BY-SA 4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Lake_Sylvester_during_the_sunrise,_Kahurangi,_New_Zealand.jpg",
+  "title": "Lake Sylvester at sunrise, Kahurangi, New Zealand"
+ },
+ "night-cloudy-9": {
+  "author": "Diego Delso",
+  "licence": "CC BY-SA 4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Ca%C3%B1%C3%B3n_Miles,_Yuk%C3%B3n,_Canad%C3%A1,_2017-08-26,_DD_130-132_PAN.jpg",
+  "title": "Miles Canyon, Yukon, Canada"
+ },
+ "night-haze-1": {
+  "author": "Hendrik Mändla",
+  "licence": "CC BY-SA 4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Tallinna_vanalinn_p%C3%A4ikeset%C3%B5usu_ajal.jpg",
+  "title": "Tallinn old town at sunrise"
+ },
+ "night-haze-2": {
+  "author": "Ciorophotoproject",
+  "licence": "CC BY-SA 4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Sunrise_in_Crete_dell'Orcia.jpg",
+  "title": "Sunrise in Crete dell'Orcia"
+ },
+ "night-haze-3": {
+  "author": "Joana Kruse",
+  "licence": "CC BY-SA 4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:NewForestPonies_sunrise.jpg",
+  "title": "New Forest ponies at sunrise"
+ },
+ "night-haze-4": {
+  "author": "Jakub Hałun",
+  "licence": "CC BY 4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Widok_na_zamglon%C4%85_dolin%C4%99_Wis%C5%82y_z_wie%C5%BCy_obserwacyjnej_w_Witowie,_20241020_0807_6314.jpg",
+  "title": "Misty Vistula valley from the tower in Witów, Poland"
+ },
+ "night-haze-5": {
+  "author": "Jakub Hałun",
+  "licence": "CC BY-SA 4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:View_of_misty_Tengger_caldera,_Java,_Indonesia,_20220820_0610_9479.jpg",
+  "title": "Misty Tengger caldera, Java, Indonesia"
+ },
+ "night-rain-1": {
+  "author": "Anna.Massini",
+  "licence": "CC BY-SA 4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Storm_arriving_at_the_small_port_of_Vada_-_Rosignano_Marittimo.jpg",
+  "title": "Storm arriving at the port of Vada, Rosignano Marittimo"
+ },
+ "night-rain-2": {
+  "author": "Dominicus Johannes Bergsma",
+  "licence": "CC BY-SA 4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Staartje_van_storm_Gerrit._28-12-2023._(d.j.b)._01.jpg",
+  "title": "Tail of storm Gerrit over the Langweerderwielen"
+ },
+ "night-rain-3": {
+  "author": "Maxime Raynal",
+  "licence": "CC BY 2.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Port_and_lighthouse_overnight_storm_with_lightning_in_Port-la-Nouvelle.jpg",
+  "title": "Overnight storm with lightning, Port-la-Nouvelle"
  },
  "sunset-clear-1": {
   "author": "Nir B. Gurung",
@@ -311,6 +449,12 @@
   "source": "https://commons.wikimedia.org/wiki/File:Silhouette_of_a_fisherman_standing_on_his_pirogue_at_sunset_with_orange_clouds_in_Don_Det_Si_Phan_Don_Laos.jpg",
   "title": "Silhouette of a fisherman standing on his pirogue at sunset with orange clouds in Don Det Si Phan Don Laos"
  },
+ "sunset-cloudy-10": {
+  "author": "Syxaxis Photography",
+  "licence": "CC BY-SA 4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Eilean_Donan_at_Dusk.jpg",
+  "title": "Eilean Donan at dusk"
+ },
  "sunset-cloudy-2": {
   "author": "Thennicke",
   "licence": "CC BY-SA 4.0",
@@ -323,11 +467,29 @@
   "source": "https://commons.wikimedia.org/wiki/File:Rapanui_Rock_during_sunset,_Sumner,_Christchurch,_New_Zealand.jpg",
   "title": "Rapanui Rock during sunset, Sumner, Christchurch, New Zealand"
  },
- "sunset-cloudy-5": {
+ "sunset-cloudy-6": {
+  "author": "Bureau of Land Management Utah, Bob Wick",
+  "licence": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Utah_Dunes_Landscape_-_West_Desert_District.jpg",
+  "title": "Little Sahara dunes, West Desert District, Utah"
+ },
+ "sunset-cloudy-7": {
   "author": "Basile Morin",
   "licence": "CC BY-SA 4.0",
-  "source": "https://commons.wikimedia.org/wiki/File:Colorful_sky_with_orange_clouds_reflecting_in_the_water_of_a_paddy_field,_at_sunset,_Vang_Vieng,_Laos.jpg",
-  "title": "Sunset over paddy fields, Vang Vieng, Laos"
+  "source": "https://commons.wikimedia.org/wiki/File:Sunset_over_the_Tumuli_Park_in_Gyeongju_Historic_Site_Wolseong_District_South_Korea.jpg",
+  "title": "Sunset over the Tumuli Park, Gyeongju, South Korea"
+ },
+ "sunset-cloudy-8": {
+  "author": "Smailtn",
+  "licence": "CC BY-SA 4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Reflet_sur_le_lac_de_Tunis.jpg",
+  "title": "Reflections on the Lake of Tunis"
+ },
+ "sunset-cloudy-9": {
+  "author": "Kenny Muir",
+  "licence": "CC BY 2.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Jokulsarlon_lake,_Iceland.jpg",
+  "title": "Jökulsárlón, Iceland"
  },
  "sunset-haze-1": {
   "author": "Thomas  Heins from Friesenheim, Deutschland",
@@ -346,5 +508,29 @@
   "licence": "Free to use (couch-tv)",
   "source": "https://github.com/Seagey/couch-tv",
   "title": "Volcano at golden hour over misty forest"
+ },
+ "sunset-haze-4": {
+  "author": "663highland",
+  "licence": "CC BY 2.5",
+  "source": "https://commons.wikimedia.org/wiki/File:Kasumi_Port01n4592.jpg",
+  "title": "Kasumi port, Hyogo, Japan"
+ },
+ "sunset-haze-5": {
+  "author": "Jakub Hałun",
+  "licence": "CC BY-SA 4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Babia_G%C3%B3ra_-_wsch%C3%B3d_s%C5%82o%C5%84ca,_20230304_0638_3123.jpg",
+  "title": "Babia Góra at sunrise, Poland"
+ },
+ "sunset-rain-1": {
+  "author": "Trougnouf",
+  "licence": "CC BY 4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Isaac_Lake_during_golden_hour,_moments_before_a_storm_(DSCF2631).jpg",
+  "title": "Isaac Lake at golden hour, before a storm"
+ },
+ "sunset-rain-2": {
+  "author": "Jakub Hałun",
+  "licence": "CC BY-SA 4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:20171122_Sunset_Four_Thousand_Islands_Laos_3960.jpg",
+  "title": "Sunset over the Mekong, Four Thousand Islands, Laos"
  }
 }

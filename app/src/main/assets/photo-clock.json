@@ -35,23 +35,11 @@
   "cover": 0.29,
   "mask": true
  },
- "dawn-cloudy-3": {
+ "dawn-cloudy-5": {
   "clockTop": 130,
   "mask": false
  },
- "dawn-dust-1": {
-  "clockTop": 130,
-  "mask": false
- },
- "dawn-fog-1": {
-  "clockTop": 130,
-  "mask": false
- },
- "dawn-fog-2": {
-  "clockTop": 130,
-  "mask": false
- },
- "dawn-fog-3": {
+ "dawn-cloudy-6": {
   "clockSize": 360,
   "clockTop": 203,
   "cover": 0.28,
@@ -67,9 +55,63 @@
   "cover": 0.3,
   "mask": true
  },
- "day-clear-1": {
+ "dawn-haze-5": {
   "clockTop": 130,
   "mask": false
+ },
+ "dawn-haze-6": {
+  "clockTop": 130,
+  "mask": false
+ },
+ "dawn-haze-7": {
+  "clockTop": 130,
+  "mask": false
+ },
+ "dawn-haze-8": {
+  "clockTop": 130,
+  "mask": false
+ },
+ "dawn-haze-9": {
+  "clockTop": 130,
+  "mask": false
+ },
+ "dawn-rain-1": {
+  "clockSize": 360,
+  "clockTop": 283,
+  "cover": 0.3,
+  "mask": true
+ },
+ "dawn-rain-2": {
+  "clockSize": 240,
+  "clockTop": 119,
+  "cover": 0.18,
+  "mask": true
+ },
+ "dawn-rain-3": {
+  "clockSize": 320,
+  "clockTop": 93,
+  "cover": 0.4,
+  "mask": true
+ },
+ "dawn-rain-4": {
+  "clockTop": 130,
+  "mask": false
+ },
+ "dawn-rain-5": {
+  "clockTop": 130,
+  "mask": false
+ },
+ "dawn-rain-6": {
+  "clockSize": 360,
+  "clockTop": 228,
+  "cover": 0.31,
+  "mask": true
+ },
+ "dawn-rain-7": {
+  "clockSize": 360,
+  "clockTop": 308,
+  "cover": 0.3,
+  "mask": true
  },
  "day-clear-11": {
   "clockSize": 280,
@@ -101,16 +143,6 @@
   "clockTop": 130,
   "mask": false
  },
- "day-clear-6": {
-  "clockSize": 240,
-  "clockTop": 114,
-  "cover": 0.49,
-  "mask": true
- },
- "day-clear-7": {
-  "clockTop": 130,
-  "mask": false
- },
  "day-cloudy-1": {
   "clockSize": 280,
   "clockTop": 133,
@@ -123,35 +155,13 @@
   "cover": 0.3,
   "mask": true
  },
- "day-cloudy-3": {
-  "clockTop": 130,
-  "mask": false
- },
- "day-cloudy-4": {
-  "clockTop": 130,
-  "mask": false
- },
  "day-cloudy-5": {
   "clockSize": 360,
   "clockTop": 318,
   "cover": 0.28,
   "mask": true
  },
- "day-dust-1": {
-  "clockTop": 130,
-  "mask": false
- },
- "day-dust-3": {
-  "clockTop": 130,
-  "mask": false
- },
- "day-dust-4": {
-  "clockSize": 360,
-  "clockTop": 123,
-  "cover": 0.32,
-  "mask": true
- },
- "day-fog-3": {
+ "day-cloudy-6": {
   "clockSize": 360,
   "clockTop": 198,
   "cover": 0.29,
@@ -171,14 +181,32 @@
   "cover": 0.19,
   "mask": true
  },
+ "day-haze-6": {
+  "clockSize": 360,
+  "clockTop": 123,
+  "cover": 0.32,
+  "mask": true
+ },
  "day-rain-1": {
   "clockTop": 130,
   "mask": false
  },
- "day-rain-2": {
+ "day-rain-10": {
   "clockSize": 360,
-  "clockTop": 183,
-  "cover": 0.3,
+  "clockTop": 263,
+  "cover": 0.32,
+  "mask": true
+ },
+ "day-rain-11": {
+  "clockSize": 240,
+  "clockTop": 114,
+  "cover": 0.38,
+  "mask": true
+ },
+ "day-rain-12": {
+  "clockSize": 360,
+  "clockTop": 233,
+  "cover": 0.29,
   "mask": true
  },
  "day-rain-4": {
@@ -187,23 +215,35 @@
   "cover": 0.19,
   "mask": true
  },
- "night-clear-1": {
-  "clockSize": 360,
-  "clockTop": 153,
-  "cover": 0.17,
+ "day-rain-5": {
+  "clockTop": 130,
+  "mask": false
+ },
+ "day-rain-6": {
+  "clockSize": 240,
+  "clockTop": 119,
+  "cover": 0.3,
   "mask": true
  },
- "night-clear-2": {
-  "clockSize": 320,
-  "clockTop": 153,
-  "cover": 0.14,
+ "day-rain-7": {
+  "clockTop": 130,
+  "mask": false
+ },
+ "day-rain-8": {
+  "clockSize": 280,
+  "clockTop": 108,
+  "cover": 0.31,
+  "mask": true
+ },
+ "day-rain-9": {
+  "clockSize": 280,
+  "clockTop": 103,
+  "cover": 0.39,
   "mask": true
  },
  "night-clear-3": {
-  "clockSize": 360,
-  "clockTop": 173,
-  "cover": 0.29,
-  "mask": true
+  "clockTop": 130,
+  "mask": false
  },
  "night-clear-4": {
   "clockTop": 130,
@@ -217,7 +257,29 @@
   "clockTop": 130,
   "mask": false
  },
- "night-cloudy-2": {
+ "night-cloudy-10": {
+  "clockSize": 360,
+  "clockTop": 118,
+  "cover": 0.3,
+  "mask": true
+ },
+ "night-cloudy-11": {
+  "clockSize": 360,
+  "clockTop": 148,
+  "cover": 0.3,
+  "mask": true
+ },
+ "night-cloudy-12": {
+  "clockSize": 360,
+  "clockTop": 138,
+  "cover": 0.32,
+  "mask": true
+ },
+ "night-cloudy-13": {
+  "clockTop": 130,
+  "mask": false
+ },
+ "night-cloudy-14": {
   "clockTop": 130,
   "mask": false
  },
@@ -226,6 +288,72 @@
   "clockTop": 418,
   "cover": 0.3,
   "mask": true
+ },
+ "night-cloudy-6": {
+  "clockSize": 360,
+  "clockTop": 223,
+  "cover": 0.3,
+  "mask": true
+ },
+ "night-cloudy-7": {
+  "clockTop": 130,
+  "mask": false
+ },
+ "night-cloudy-8": {
+  "clockSize": 360,
+  "clockTop": 83,
+  "cover": 0.33,
+  "mask": true
+ },
+ "night-cloudy-9": {
+  "clockTop": 130,
+  "mask": false
+ },
+ "night-haze-1": {
+  "clockSize": 240,
+  "clockTop": 124,
+  "cover": 0.2,
+  "mask": true
+ },
+ "night-haze-2": {
+  "clockSize": 360,
+  "clockTop": 103,
+  "cover": 0.31,
+  "mask": true
+ },
+ "night-haze-3": {
+  "clockSize": 360,
+  "clockTop": 163,
+  "cover": 0.3,
+  "mask": true
+ },
+ "night-haze-4": {
+  "clockSize": 360,
+  "clockTop": 378,
+  "cover": 0.29,
+  "mask": true
+ },
+ "night-haze-5": {
+  "clockSize": 320,
+  "clockTop": 98,
+  "cover": 0.28,
+  "mask": true
+ },
+ "night-rain-1": {
+  "clockSize": 360,
+  "clockTop": 208,
+  "cover": 0.32,
+  "mask": true
+ },
+ "night-rain-2": {
+  "clockSize": 360,
+  "clockTop": 93,
+  "cover": 0.3,
+  "mask": true
+ },
+ "night-rain-3": {
+  "clockTop": 130,
+  "mask": false
  },
  "sunset-clear-1": {
   "clockSize": 360,
@@ -269,6 +397,12 @@
   "cover": 0.32,
   "mask": true
  },
+ "sunset-cloudy-10": {
+  "clockSize": 360,
+  "clockTop": 133,
+  "cover": 0.31,
+  "mask": true
+ },
  "sunset-cloudy-2": {
   "clockTop": 130,
   "mask": false
@@ -279,11 +413,25 @@
   "cover": 0.3,
   "mask": true
  },
- "sunset-cloudy-5": {
+ "sunset-cloudy-6": {
+  "clockTop": 130,
+  "mask": false
+ },
+ "sunset-cloudy-7": {
   "clockSize": 280,
-  "clockTop": 103,
-  "cover": 0.29,
+  "clockTop": 113,
+  "cover": 0.3,
   "mask": true
+ },
+ "sunset-cloudy-8": {
+  "clockSize": 360,
+  "clockTop": 268,
+  "cover": 0.31,
+  "mask": true
+ },
+ "sunset-cloudy-9": {
+  "clockTop": 130,
+  "mask": false
  },
  "sunset-haze-1": {
   "clockSize": 360,
@@ -302,5 +450,25 @@
   "clockTop": 163,
   "cover": 0.3,
   "mask": true
+ },
+ "sunset-haze-4": {
+  "clockSize": 360,
+  "clockTop": 288,
+  "cover": 0.29,
+  "mask": true
+ },
+ "sunset-haze-5": {
+  "clockTop": 130,
+  "mask": false
+ },
+ "sunset-rain-1": {
+  "clockSize": 360,
+  "clockTop": 143,
+  "cover": 0.28,
+  "mask": true
+ },
+ "sunset-rain-2": {
+  "clockTop": 130,
+  "mask": false
  }
 }

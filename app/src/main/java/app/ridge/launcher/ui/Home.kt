@@ -494,7 +494,7 @@ fun rememberCurrentPhoto(settings: LauncherSettings, weather: WeatherReading?, p
     all.firstOrNull { it.key == settings.pinnedPhoto }?.let { return it }
     // Photos the household hid don't come up (unless every photo is hidden).
     val shown = remember(all, settings.hiddenPhotos) { all.filter { it.key !in settings.hiddenPhotos }.ifEmpty { all } }
-    return Photos.pick(shown, slot, sky, now)
+    return Photos.pick(shown, slot, sky, now, settings.photoShuffle)
 }
 
 /** True when the TV's "Remove animations" accessibility setting is on: draw one still frame instead. */

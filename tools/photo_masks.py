@@ -46,6 +46,9 @@ SMOOTH = 7
 EDGE = 2.0
 # Glyph top stays below the centred date and weather lines (they end at about y 145) and above the dock.
 GLYPH_MIN, GLYPH_MAX = 175, 540
+# Photos whose sky the model misreads (the Milky Way comes out as tall towers that punch holes in the
+# digits): the clock goes in front of them.
+NO_MASK = {'night-clear-3', 'dawn-rain-5', 'night-rain-3'}
 
 
 def crop_16_9(img: Image.Image) -> Image.Image:
@@ -159,11 +162,15 @@ def main():
         # Placement uses a firm edge; what the TV draws is softer (see FEATHER and SHOW_THROUGH).
         alpha = skyline_mask(p_sky < 0.5)
         fg = (alpha > 0.5).astype(np.float32)
-        choice = choose_clock(fg)
+        choice = None if key in NO_MASK else choose_clock(fg)
         if choice is None:
+            stale = os.path.join(MASKS, key + '.png')
+            if os.path.exists(stale):
+                os.remove(stale)
             result[key] = {'mask': False, 'clockTop': DEFAULT_TOP}
             thumbs.append(render_preview(img, None, DEFAULT_TOP, f'{key}  clock in front'))
-            print(f'{key}: no good height, clock in front')
+            why = 'left without a mask' if key in NO_MASK else 'no good height'
+            print(f'{key}: {why}, clock in front')
             continue
         top, size, cover = choice
         a = Image.fromarray((alpha * 255).astype(np.uint8), 'L').resize((960, 540), Image.LANCZOS)
@@ -176,7 +183,7 @@ def main():
     if only and os.path.exists(CLOCK_JSON):
         with open(CLOCK_JSON, encoding='utf-8') as f:
             result = {**json.load(f), **result}
-    with open(CLOCK_JSON, 'w', encoding='utf-8') as f:
+    with open(CLOCK_JSON, 'w', encoding='utf-8', newline='\r\n') as f:   # the file is kept with CRLF
         json.dump(result, f, indent=1, sort_keys=True)
     cols = 5
     rows = (len(thumbs) + cols - 1) // cols

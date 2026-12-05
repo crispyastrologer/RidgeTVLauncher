@@ -76,18 +76,24 @@ On first launch, walk through four steps, each skippable and each the same scree
 - **Your photo** fills the screen (cover crop) with the clock in front of it, plus a dark scrim at the top and bottom so the text and dock stay readable. There's no depth effect.
 
 ## Photos wallpaper
-Settings, Wallpaper, Photos: a photo that suits the time of day and the live weather, from 58 bundled photos: 53 from Wikimedia Commons and five AI-made scenes from couch-tv (credits in `docs/PHOTO-CREDITS.md`).
-Settings, Wallpaper shows the photo now showing with its credit and a "Hide this photo" button, then a gallery of every photo
-by time of day (Dawn, Day, Sunset, Night), with All on and All off buttons above it. OK on a photo puts it in the rotation
-or takes it out (out ones are dimmed and labelled Off; stored in settings as `hidden_photos`). The time of day and the weather
-choose among the photos that are on, falling back to any photo that's on when none fits; with none on, all are used. Holding OK
-shows a photo now and keeps it on whatever the time and weather (`pinned_photo`; its thumbnail is marked Showing) until
-"Back to rotation", next to Hide, lets them choose again. Taking the chosen photo out also returns to the rotation.
-- Files are named `<time>-<weather>-<n>.jpg`. Times: dawn, day, sunset, night. Weather: clear, cloudy, fog, haze, dust, rain.
+Settings, Wallpaper, Photos: a photo that suits the time of day and the live weather, from 89 bundled photos: 84 from Wikimedia Commons and five AI-made scenes from couch-tv (credits in `docs/PHOTO-CREDITS.md`).
+Settings, Wallpaper keeps the Weather effects row near the top, under the scenes and solids. With Photos chosen, three things follow:
+- Change: "With the weather" (default), "5 min", "15 min" or "30 min" (`photo_shuffle`, 0 for the weather). A timed choice ignores
+  the time of day and the weather and shows any photo that's on, a new one at that interval, in the same shuffle without repeats.
+- Choose photos, with "n of 89 on" and an Open button: the gallery opens as its own page in place of the Wallpaper section
+  (Back returns to the Open button; moving to another section closes it). It has every photo by time of day (Dawn, Day, Sunset,
+  Night), with All on and All off buttons above. OK on a photo puts it in the rotation or takes it out (out ones are dimmed and
+  labelled Off; stored as `hidden_photos`). The rotation chooses among the photos that are on, falling back to any photo that's on
+  when none fits; with none on, all are used. Holding OK shows a photo now and keeps it on whatever the time and weather
+  (`pinned_photo`; its thumbnail is marked Showing).
+- "Now showing" with the photo's credit, a "Hide this photo" button and, while a photo is chosen, "Back to rotation".
+  Taking the chosen photo out also returns to the rotation.
+- Files are named `<time>-<weather>-<n>.jpg`. Times: dawn, day, sunset, night. Weather: clear, cloudy (fog and mist too), haze (dust too), rain.
 - Time of day comes from today's sunrise and sunset at the chosen place: dawn is 45 minutes before to 75 minutes after sunrise, sunset is 75 minutes before to 45 minutes after sunset. Without a forecast: dawn 6 to 8, day 8 to 16, sunset 16 to 18, night otherwise.
-- Weather, best match first: clear: clear, haze, dust. Some cloud: cloudy, clear. Overcast: cloudy. Fog: fog, haze, cloudy. Drizzle, rain and storms: rain, cloudy. Snow: cloudy, fog. If nothing in that time of day matches, any photo from that time of day.
-- The photo changes every 30 minutes among the matches (the same pick for the whole half hour), and whenever the time of day or weather changes, with a 1.5 second cross-fade.
+- Weather, best match first: clear: clear, haze. Some cloud: cloudy, clear. Overcast and snow: cloudy. Fog: cloudy, haze. Drizzle, rain and storms: rain, cloudy. If nothing in that time of day matches, any photo from that time of day.
+- The photo changes every 30 minutes among the matches (the same pick for the whole half hour), in a shuffle without repeats: every match comes up once before any comes back, and whenever the time of day or weather changes, with a 1.5 second cross-fade.
 - The sky effects are skipped (the photo is the sky); rain, snow, mist and lightning still fall in front. The clock sits in front of the photo with a soft shadow and the top and bottom scrim.
+- night-clear-3, dawn-rain-5 and night-rain-3 have no cut-out (the model misreads the Milky Way, the aurora and the lightning), so the clock sits in front of them (`NO_MASK` in `tools/photo_masks.py`).
 - Settings shows "Now showing: title, by author (licence, source)", the source being Wikimedia Commons or couch-tv.
 
 ## Weather effects
@@ -176,8 +182,7 @@ Done on 30 November and 1 December: accent colour and clock fonts, the icon styl
    - *Where to watch:* Trakt gives IMDb and TMDB ids; TMDB's watch providers (JustWatch data, UK) say which services carry the title; Ridge shows only the installed ones. Stremio is always offered and opens the exact title by IMDb id. For other apps, test per app what lands closest (a search link, otherwise just the app) and label each button with what it does.
    - *Needs:* a Trakt API app (client id and secret), a TMDB API key, sign-in per profile with Trakt's device code (trakt.tv/activate). Nothing leaves the TV until a profile signs in. Up next can then come from Trakt instead of TVmaze (see Next ideas).
 2. **Small fixes found on the TV, 2 December:** typing a profile name adds to the old name instead of replacing the selected text (with `adb input text`; check with the on-screen keyboard), and the first Right from Next in the walkthrough stops on Skip before reaching the step's controls.
-3. **Fix the night-clear-1 photo mask:** its scenery mask punches stray holes into the clock's last digit in the night sky (seen on 2 December in the README renders, which use the app's own masks). Re-run `tools/photo_masks.py` for that photo or hand-fix the mask, and check the other night photos.
-4. **A proper music widget** (agreed 1 December, for later). The Continue listening line isn't what the household wants: they want something like YouTube Music's phone widget, shown only after real listening. YouTube Music on Google TV has no widget of its own to host, no public API, and its media session sends songs without title or artist (the Data API has no "now playing" or history either). Plan:
+3. **A proper music widget** (agreed 1 December, for later). The Continue listening line isn't what the household wants: they want something like YouTube Music's phone widget, shown only after real listening. YouTube Music on Google TV has no widget of its own to host, no public API, and its media session sends songs without title or artist (the Data API has no "now playing" or history either). Plan:
    - *A music card in YouTube Music's style:* the app's real icon, the last song's cover, "Recently played · 20 min ago", how long you listened; OK opens YouTube Music. It appears only after at least a minute of music in the last few hours. Detect music by what YouTube sends (a YouTube session with no title but a cover means YouTube Music; videos always have a title), not by which icon opened it. Confirm that pattern with several songs and videos first, and clear the test entries from 1 December.
    - *Song names, opt-in:* while YouTube Music is open, Ridge's accessibility service reads the title and artist from its player screen, so the card can say "Disappears · John Maus". Off by default (Ridge would be reading another app's screen); check first that the player exposes the text.
    - Not doing: unofficial YouTube Music APIs (against YouTube's terms, fragile, need the account's cookies on the TV).

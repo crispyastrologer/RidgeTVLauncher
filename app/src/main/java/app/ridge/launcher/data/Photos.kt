@@ -75,29 +75,65 @@ object Photos {
         }
     }
 
-    /** Which photo weather tags suit the sky, best first. The set has no snow or storm photos. */
+    /**
+     * Which photo weather tags suit the sky, best first. Four tags: clear, cloudy (fog and mist too),
+     * haze (dust too) and rain. The set has no snow or storm photos.
+     */
     fun weatherTags(sky: Sky?): List<String> = when (sky) {
-        null, Sky.Clear -> listOf("clear", "haze", "dust")
+        null, Sky.Clear -> listOf("clear", "haze")
         Sky.PartlyCloudy -> listOf("cloudy", "clear")
-        Sky.Overcast -> listOf("cloudy")
-        Sky.Fog -> listOf("fog", "haze", "cloudy")
+        Sky.Overcast, Sky.Snow -> listOf("cloudy")
+        Sky.Fog -> listOf("cloudy", "haze")
         Sky.Drizzle, Sky.Rain, Sky.Storm -> listOf("rain", "cloudy")
-        Sky.Snow -> listOf("cloudy", "fog")
     }
+
+    /**
+     * Photos renamed when fog joined cloudy and dust joined haze (after 1.2.1), so hidden and chosen
+     * photos saved under the old names still apply.
+     */
+    val RENAMED = mapOf(
+        "dawn-dust-1" to "dawn-haze-4",
+        "dawn-fog-1" to "dawn-cloudy-4",
+        "dawn-fog-2" to "dawn-cloudy-5",
+        "dawn-fog-3" to "dawn-cloudy-6",
+        "day-dust-1" to "day-haze-4",
+        "day-dust-3" to "day-haze-5",
+        "day-dust-4" to "day-haze-6",
+        "day-fog-3" to "day-cloudy-6",
+    )
 
     /**
      * The photo for now: the best weather match within the time of day, changing every 30 minutes
      * (the same choice for the whole half hour, so it doesn't jump on every recomposition).
+     * With [shuffleMinutes] above 0, time and weather are ignored: any of [all], changing that often.
      */
-    fun pick(all: List<Photo>, slot: DaySlot, sky: Sky?, now: LocalDateTime): Photo? {
+    fun pick(all: List<Photo>, slot: DaySlot, sky: Sky?, now: LocalDateTime, shuffleMinutes: Int = 0): Photo? {
         if (all.isEmpty()) return null
+        val seconds = now.toEpochSecond(ZoneOffset.UTC)
+        if (shuffleMinutes > 0) return shuffled(all, "any", seconds / (shuffleMinutes * 60L))
         val s = slot.name.lowercase()
         val inSlot = all.filter { it.slot == s }.ifEmpty { all }
         val matches = weatherTags(sky).asSequence()
             .map { tag -> inSlot.filter { it.weather == tag } }
             .firstOrNull { it.isNotEmpty() } ?: inSlot
-        val block = now.toEpochSecond(ZoneOffset.UTC) / ROTATE_SECONDS
-        return matches[Random(block * 31 + s.hashCode()).nextInt(matches.size)]
+        return shuffled(matches, s, seconds / ROTATE_SECONDS)
+    }
+
+    /**
+     * A shuffle without repeats: every photo comes up once before any comes back. The time blocks are taken
+     * in rounds of matches.size; each round is its own fixed shuffle, so the pick for a block is the same on
+     * every redraw. A round never starts with the photo the last one ended on.
+     */
+    private fun shuffled(matches: List<Photo>, salt: String, block: Long): Photo {
+        val n = matches.size
+        if (n == 1) return matches[0]
+        val sorted = matches.sortedBy { it.key }
+        val seed = sorted.joinToString(",") { it.key }.hashCode().toLong() * 31 + salt.hashCode()
+        fun round(r: Long) = sorted.shuffled(Random(seed * 1_000_003 + r))
+        val r = Math.floorDiv(block, n.toLong())
+        val order = round(r).toMutableList()
+        if (order[0] == round(r - 1).last()) order[0] = order[1].also { order[1] = order[0] }
+        return order[Math.floorMod(block, n.toLong()).toInt()]
     }
 
     /** Where the clock goes on a photo, from tools/photo_masks.py. */

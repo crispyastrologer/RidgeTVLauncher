@@ -102,6 +102,9 @@ fun SettingsScreen(
     var section by remember { mutableIntStateOf(0) }
     var inDetail by remember { mutableStateOf(false) }
     var moving by remember { mutableStateOf<Int?>(null) }
+    // The photo gallery opens as its own page in place of the Wallpaper section; Back comes out of it.
+    var gallery by remember { mutableStateOf(false) }
+    var backFromGallery by remember { mutableStateOf(false) }
     val navRequesters = remember { List(SECTIONS.size) { FocusRequester() } }
     val firstControl = remember { FocusRequester() }
     val focusNav = { runCatching { navRequesters[section].requestFocus() }; Unit }
@@ -110,6 +113,7 @@ fun SettingsScreen(
     BackHandler {
         when {
             moving != null -> moving = null
+            gallery -> { gallery = false; backFromGallery = true }
             inDetail -> focusNav()
             else -> onClose()
         }
@@ -143,7 +147,7 @@ fun SettingsScreen(
                         name = name,
                         current = i == section,
                         modifier = Modifier.focusRequester(navRequesters[i]),
-                        onFocus = { section = i; moving = null },
+                        onFocus = { if (section != i) gallery = false; section = i; moving = null },
                         onClick = { if (i == TV_SETTINGS) onOpenTvSettings() },
                     )
                 }
@@ -163,7 +167,8 @@ fun SettingsScreen(
                     0 -> ProfilesSection(settings, onUpdate, onAsk, focusNav, firstControl)
                     1 -> DockSection(apps, dock, moving, { moving = it }, onUpdate, firstControl)
                     2 -> WeatherSection(settings, onUpdate, onAsk, onSearchPlaces, onChoosePlace, firstControl)
-                    3 -> WallpaperSection(settings, onUpdate, firstControl, photo)
+                    3 -> if (gallery) PhotoGallery(settings, photo?.key, onUpdate, firstControl)
+                    else WallpaperSection(settings, onUpdate, firstControl, photo, onOpenGallery = { gallery = true }, backFromGallery) { backFromGallery = false }
                     4 -> StyleSection(settings, dock, onUpdate, firstControl)
                     5 -> ClockSection(settings, onUpdate, firstControl)
                     6 -> KeepWatchingSection(mediaAccess, onCheckMediaAccess, firstControl, settings, dock, onUpdate, onClearHistory)
@@ -177,6 +182,7 @@ fun SettingsScreen(
         ) {
             val hints = when {
                 moving != null -> listOf("← →" to "Move app", "OK" to "Drop")
+                gallery -> listOf("OK" to "On or off", "Hold OK" to "Show now", "Back" to "Wallpaper")
                 inDetail -> listOf("Arrows" to "Move", "OK" to "Select", "Back" to "Sections")
                 else -> listOf("↑ ↓" to "Section", "→" to "Open", "Back" to "Close settings")
             }
@@ -453,15 +459,23 @@ private fun AppTile(app: LaunchableApp, status: String, inDock: Boolean, modifie
 // ---------------------------------------------------------------- Wallpaper
 
 @Composable
-private fun WallpaperSection(settings: LauncherSettings, onUpdate: ((LauncherSettings) -> LauncherSettings) -> Unit, first: FocusRequester, photo: Photo?) {
+private fun WallpaperSection(
+    settings: LauncherSettings,
+    onUpdate: ((LauncherSettings) -> LauncherSettings) -> Unit,
+    first: FocusRequester,
+    photo: Photo?,
+    onOpenGallery: () -> Unit,
+    backFromGallery: Boolean,
+    onBackDone: () -> Unit,
+) {
     val context = LocalContext.current
-    Heading("Wallpaper", "Scenes are drawn in layers so the clock sits behind the landscape. Photos change with the time of day and the weather. Solids are plain colours.")
+    Heading("Wallpaper", "Scenes are drawn in layers so the clock sits behind the landscape. Photos follow the time of day and the weather, or shuffle. Solids are plain colours.")
     Row(Modifier.focusRestorer().focusGroup(), horizontalArrangement = Arrangement.spacedBy(20.px)) {
         Scenes.all.forEachIndexed { i, scene ->
             SceneThumb(scene, on = settings.wallpaper == scene.id, modifier = if (i == 0) Modifier.focusRequester(first) else Modifier, onClick = { onUpdate { it.copy(wallpaper = scene.id) } })
         }
         PhotosThumb(
-            asset = photo?.asset ?: "photos/day-clear-1.jpg",
+            asset = photo?.asset ?: "photos/day-clear-2.jpg",
             on = settings.wallpaper == Photos.WALLPAPER_ID,
             onClick = { onUpdate { it.copy(wallpaper = Photos.WALLPAPER_ID) } },
         )
@@ -479,9 +493,52 @@ private fun WallpaperSection(settings: LauncherSettings, onUpdate: ((LauncherSet
             )
         }
     }
+    Spacer(Modifier.height(32.px))
+    SettingRow(Modifier.focusRestorer().focusGroup()) {
+        Sans("Weather effects", 28, Modifier.weight(1f), weight = FontWeight.Medium)
+        Mono(if (settings.weatherActive) "Follows ${settings.place?.name}" else "Needs weather on", 20, color = Ink.Grey)
+        Spacer(Modifier.width(16.px))
+        Pill("On", on = settings.weatherEffects, onClick = { onUpdate { it.copy(weatherEffects = true) } })
+        Pill("Off", on = !settings.weatherEffects, onClick = { onUpdate { it.copy(weatherEffects = false) } })
+    }
+    Para("Rain, snow, fog, sun rays and stars follow the weather where you live. On Photos, rain, snow and mist fall over the picture.", size = 15)
+    if (settings.wallpaper != Photos.WALLPAPER_ID) return
+    Spacer(Modifier.height(32.px))
+    SettingRow(Modifier.focusRestorer().focusGroup()) {
+        Sans("Change", 28, Modifier.weight(1f), weight = FontWeight.Medium)
+        listOf(0 to "With the weather", 5 to "5 min", 15 to "15 min", 30 to "30 min").forEach { (value, label) ->
+            Pill(label, on = settings.photoShuffle == value, onClick = { onUpdate { it.copy(photoShuffle = value) } })
+        }
+    }
+    Para(
+        if (settings.photoShuffle == 0) "A photo that suits the time of day and the weather, a new one every half hour."
+        else "Any photo that's on, whatever the time and weather, a new one every ${settings.photoShuffle} minutes.",
+        size = 15,
+    )
+    Spacer(Modifier.height(16.px))
+    val all = remember { Photos.all(context) }
+    val galleryButton = remember { FocusRequester() }
+    var openFocused by remember { mutableStateOf(false) }
+    LaunchedEffect(backFromGallery) {
+        if (backFromGallery) {
+            // The closing gallery took focus with it and the pane hands it to its first control a moment
+            // later, so keep asking until Open holds it.
+            repeat(8) {
+                withFrameNanos { }; kotlinx.coroutines.delay(60)
+                if (!openFocused) runCatching { galleryButton.requestFocus() }
+            }
+            onBackDone()
+        }
+    }
+    SettingRow(Modifier.focusRestorer().focusGroup()) {
+        Sans("Choose photos", 28, Modifier.weight(1f), weight = FontWeight.Medium)
+        Mono("${all.count { it.key !in settings.hiddenPhotos }} of ${all.size} on", 20, color = Ink.Grey)
+        Spacer(Modifier.width(16.px))
+        Pill("Open", modifier = Modifier.focusRequester(galleryButton).onFocusChanged { openFocused = it.hasFocus }, onClick = onOpenGallery)
+    }
     if (photo != null) {
         val credit = remember(photo) { Photos.credit(context, photo) }
-        Spacer(Modifier.height(20.px))
+        Spacer(Modifier.height(8.px))
         Para(
             "Now showing: " + (credit?.let { "${it.title}, by ${it.author} (${it.licence}, ${it.where})" } ?: photo.key),
             color = Ink.Grey, size = 15,
@@ -493,7 +550,7 @@ private fun WallpaperSection(settings: LauncherSettings, onUpdate: ((LauncherSet
             Pill("Hide this photo", modifier = Modifier.focusRequester(hideButton), onClick = {
                 onUpdate { it.copy(hiddenPhotos = it.hiddenPhotos + photo.key, pinnedPhoto = it.pinnedPhoto.takeUnless { k -> k == photo.key }) }
             })
-            // A chosen photo stays until this: then the time of day and the weather choose again.
+            // A chosen photo stays until this: then the rotation chooses again.
             // The button goes away, so focus moves to Hide rather than out to the sections.
             if (settings.pinnedPhoto != null) Pill("Back to rotation", onClick = {
                 onUpdate { it.copy(pinnedPhoto = null) }
@@ -501,42 +558,23 @@ private fun WallpaperSection(settings: LauncherSettings, onUpdate: ((LauncherSet
             })
         }
     }
-    if (settings.wallpaper == Photos.WALLPAPER_ID) {
-        Spacer(Modifier.height(28.px))
-        PhotoGallery(settings, photo?.key, onUpdate)
-    }
-    Spacer(Modifier.height(24.px))
-    Spacer(Modifier.height(16.px))
-    SettingRow(Modifier.focusRestorer().focusGroup()) {
-        Sans("Weather effects", 28, Modifier.weight(1f), weight = FontWeight.Medium)
-        Mono(if (settings.weatherActive) "Follows ${settings.place?.name}" else "Needs weather on", 20, color = Ink.Grey)
-        Spacer(Modifier.width(16.px))
-        Pill("On", on = settings.weatherEffects, onClick = { onUpdate { it.copy(weatherEffects = true) } })
-        Pill("Off", on = !settings.weatherEffects, onClick = { onUpdate { it.copy(weatherEffects = false) } })
-    }
-    Para("Rain, snow, fog, sun rays and stars follow the weather where you live. On Photos, rain, snow and mist fall over the picture.", size = 15)
 }
 
 /**
+ * The photo gallery, a page of its own opened from Wallpaper, Choose photos (Back returns).
  * Every bundled photo, by time of day. OK puts a photo in the rotation or takes it out (out ones are dimmed);
- * holding OK shows it now and keeps it on ("Back to rotation" lets the time and weather choose again).
+ * holding OK shows it now and keeps it on ("Back to rotation" lets the rotation choose again).
  * All on / All off make it quick to start from nothing and pick a few. With none on, all are used.
  */
 @Composable
-private fun PhotoGallery(settings: LauncherSettings, showing: String?, onUpdate: ((LauncherSettings) -> LauncherSettings) -> Unit) {
+private fun PhotoGallery(settings: LauncherSettings, showing: String?, onUpdate: ((LauncherSettings) -> LauncherSettings) -> Unit, first: FocusRequester) {
     val context = LocalContext.current
     val all = remember { Photos.all(context) }
     val on = all.count { it.key !in settings.hiddenPhotos }
-    Mono("Photos in the rotation · $on of ${all.size}", 16, color = Ink.Muted)
-    Spacer(Modifier.height(6.px))
-    Para(
-        "OK puts a photo in the rotation or takes it out. Hold OK to show it now. The time of day and the weather " +
-            "choose among the photos that are on; with none on, all of them are used.",
-        size = 15,
-    )
-    Spacer(Modifier.height(14.px))
+    LaunchedEffect(Unit) { withFrameNanos { }; runCatching { first.requestFocus() } }
+    Heading("Choose photos", "$on of ${all.size} on. OK puts a photo in the rotation or takes it out. Hold OK to show it now. With none on, all of them are used.")
     Row(Modifier.focusRestorer().focusGroup(), horizontalArrangement = Arrangement.spacedBy(14.px)) {
-        Pill("All on", onClick = { onUpdate { it.copy(hiddenPhotos = emptySet()) } })
+        Pill("All on", modifier = Modifier.focusRequester(first), onClick = { onUpdate { it.copy(hiddenPhotos = emptySet()) } })
         Pill("All off", onClick = { onUpdate { it.copy(hiddenPhotos = all.map { p -> p.key }.toSet(), pinnedPhoto = null) } })
     }
     listOf("dawn" to "Dawn", "day" to "Day", "sunset" to "Sunset", "night" to "Night").forEach { (slot, label) ->
