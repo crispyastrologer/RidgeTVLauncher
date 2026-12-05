@@ -203,6 +203,7 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
     fun launch(packageName: String) {
         if (!Apps.launch(getApplication(), packageName)) return
         MusicMode.opened(getApplication(), packageName)
+        nowPlaying.musicAppOpened(packageName)
         // Note the opening for the active profile, for apps that never tell Ridge what they play.
         val profile = settings.value?.activeProfileId ?: return
         if (apps.value.firstOrNull { it.packageName == packageName }?.isMusic == true) return
@@ -235,7 +236,7 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
                 intent.send(getApplication(), 0, null, null, null, null, opts.toBundle())
             } else intent.send()
         }.isSuccess
-        if (!sent) launch(item.packageName)
+        if (sent) nowPlaying.musicAppOpened(item.packageName) else launch(item.packageName)
     }
 
     /**

@@ -32,6 +32,7 @@ data class Track(
  * Only runs while Ridge is on screen; call [start] and [stop] on the main thread.
  */
 class NowPlaying(context: Context) {
+    private val prefs = context.getSharedPreferences("now_playing", Context.MODE_PRIVATE)
     private val permit = ComponentName(context, MediaListener::class.java)
     private val manager = context.getSystemService(MediaSessionManager::class.java)
     private val main = Handler(Looper.getMainLooper())
@@ -71,22 +72,34 @@ class NowPlaying(context: Context) {
 
     fun next() { current?.transportControls?.skipToNext() }
 
-    /** The song the card was closed on (app and title), and whether it was paused then. */
-    private var closed: Pair<String, Boolean>? = null
-        set(v) { field = v; _musicClosed.value = v != null }
-
-    /** True while the card is closed; Home then hides the "Continue" line under the clock too. */
-    private val _musicClosed = MutableStateFlow(false)
+    /** True while the card is closed; Home then hides the "Continue" line under the clock too. Kept across restarts. */
+    private val _musicClosed = MutableStateFlow(prefs.getBoolean(KEY_CLOSED, false))
     val musicClosed = _musicClosed.asStateFlow()
 
+    private var closed: Boolean
+        get() = _musicClosed.value
+        set(v) { _musicClosed.value = v; prefs.edit().putBoolean(KEY_CLOSED, v).apply() }
+
     /**
-     * Closes the card. It stays closed for this song; it comes back for the next song, or when a song that
-     * was paused when it was closed starts playing again.
+     * When music last stopped playing (elapsedRealtime), or 0 while it plays. Survives [stop] and [start], so
+     * music paused and played again in the app while Ridge was away still counts as playing again.
+     */
+    private var stoppedAt = 0L
+
+    /**
+     * Closes the card. It stays closed while the music goes on, through song changes, until music is played
+     * again: it starts after being paused or stopped (not just the gap between two songs), or Ridge opens a
+     * music app ([musicAppOpened]).
      */
     fun close() {
-        val t = _track.value ?: return
-        closed = "${t.app}|${t.title}" to t.playing
+        if (_track.value == null) return
+        closed = true
         _track.value = null
+    }
+
+    /** Ridge opened [packageName]: if it's a music app, the card may show again. */
+    fun musicAppOpened(packageName: String) {
+        if (packageName in APPS && closed) { closed = false; report() }
     }
 
     fun previous() { current?.transportControls?.skipToPrevious() }
@@ -107,21 +120,22 @@ class NowPlaying(context: Context) {
         val state = c?.playbackState
         val playing = state?.state == PlaybackState.STATE_PLAYING || state?.state == PlaybackState.STATE_BUFFERING
         val title = meta?.getString(MediaMetadata.METADATA_KEY_TITLE).orEmpty()
-        if (c == null || meta == null || state == null || title.isBlank() || !(playing || state.state == PlaybackState.STATE_PAUSED)) {
+        val now = SystemClock.elapsedRealtime()
+        if (!playing) { if (stoppedAt == 0L) stoppedAt = now }
+        else if (stoppedAt != 0L) {
+            // Played again after a real stop (longer than the gap between songs): the card comes back.
+            if (closed && now - stoppedAt > PLAY_AGAIN_MS) closed = false
+            stoppedAt = 0L
+        }
+        if (closed || c == null || meta == null || state == null || title.isBlank() || !(playing || state.state == PlaybackState.STATE_PAUSED)) {
             _track.value = null
             return
         }
         val artist = listOf(MediaMetadata.METADATA_KEY_ARTIST, MediaMetadata.METADATA_KEY_ALBUM_ARTIST, MediaMetadata.METADATA_KEY_DISPLAY_SUBTITLE)
             .firstNotNullOfOrNull { k -> meta.getString(k)?.takeIf { it.isNotBlank() && it != title } }.orEmpty()
-        val now = SystemClock.elapsedRealtime()
         var position = state.position
         if (state.state == PlaybackState.STATE_PLAYING && state.lastPositionUpdateTime > 0) {
             position += ((now - state.lastPositionUpdateTime) * state.playbackSpeed).toLong()
-        }
-        closed?.let { (song, wasPlaying) ->
-            val same = song == "${APPS.getValue(c.packageName)}|$title"
-            if (same && (wasPlaying || !playing)) { _track.value = null; return }
-            closed = null
         }
         _track.value = Track(
             app = APPS.getValue(c.packageName),
@@ -154,6 +168,9 @@ class NowPlaying(context: Context) {
 
     private companion object {
         const val TAG = "RidgeMedia"
+        const val KEY_CLOSED = "closed"
+        /** Paused or stopped for longer than this, then playing: that's playing again, not the next song. */
+        const val PLAY_AGAIN_MS = 4_000L
         val APPS = mapOf(
             "com.spotify.tv.android" to "Spotify",
             "com.google.android.youtube.tvmusic" to "YouTube Music",
