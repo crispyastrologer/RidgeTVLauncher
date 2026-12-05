@@ -6,6 +6,9 @@ the dot grid, the header, the gear, a dock (minimal-tv-icons) and the hint under
 
 Usage: tools/.venv/Scripts/python -I tools/readme_shots.py
 Writes design/screens/readme-*.jpg. Needs Microsoft Edge (headless) to render.
+
+Since 1.3.0 the README uses real screenshots from the RidgeTV emulator instead (Lisbon, one profile,
+the emulator's own apps on the dock); this renderer predates the centred weather and the glass dock.
 """
 import base64
 import io

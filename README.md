@@ -2,7 +2,7 @@
 
 A calm home screen for Google TV and Android TV. A big clock tucked behind a landscape that follows the weather outside, round app icons, and a Keep watching shelf one press down. Up to five profiles, each with their own history.
 
-![Ridge on a TV: a sunset photo wallpaper with the dot-matrix clock](design/screens/readme-photo-sunset.jpg)
+![Ridge: a sunrise photo wallpaper with the dot-matrix clock, the weather and the dock](design/screens/readme-home.jpg)
 
 ## What it does
 - **A dot-matrix clock**, big and quiet, tucked behind the scenery: in photos the trees, hills and rooftops sit in front of its digits. Bold, thin and monospaced faces are there too.
@@ -16,7 +16,11 @@ A calm home screen for Google TV and Android TV. A big clock tucked behind a lan
 
 ![The four drawn scenes: Mountains, Dunes, Skyline and Sea](design/screens/readme-scenes.jpg)
 
-![A dawn photo wallpaper](design/screens/readme-photo-dawn.jpg)
+![A misty valley photo, with the mountain in front of the clock](design/screens/readme-photo-mist.jpg)
+
+![Settings, Wallpaper: the scenes, solid colours, weather effects and how often photos change](design/screens/readme-settings-wallpaper.jpg)
+
+![Choose photos: every photo by time of day; OK puts one in or out of the rotation](design/screens/readme-choose-photos.jpg)
 
 ## Install on your TV
 You need a Google TV or Android TV running Android 11 or newer (Chromecast with Google TV, Google TV Streamer, most smart TVs with Google TV).
