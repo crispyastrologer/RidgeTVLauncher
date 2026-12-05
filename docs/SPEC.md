@@ -10,6 +10,8 @@ A minimal home screen for Google TV / Android TV that any household can set up. 
 - Top right: the profile switch (one pill per profile, the active one filled off-white), then a round settings button with a gear icon. With only one profile, the switch is hidden and only the gear shows.
 - Bottom: the dock, 1 to 7 round app icons chosen in settings. There is no "All" button: Right from the last dock app opens All apps.
 - Under the dock: a small hint button, "↓ KEEP WATCHING · ALL APPS" (or "· DISNEY+" when an app is selected).
+- Idle: after a minute with no button pressed on the home screen, the dock and its hint slide down and fade out, and the profile switch and gear fade, leaving the wallpaper, clock, weather and music card. The first button press only brings them back (it doesn't also open anything); coming back from Settings or another app counts as a press.
+- While music plays and the home screen is showing, Ridge keeps the screen on (`keepScreenOn`), so the system screensaver doesn't cover it. With nothing playing, the TV's own screensaver and sleep timers apply.
 
 ### Focus on Home
 - Two rows: the top row (profile pills, then the gear) and the dock.

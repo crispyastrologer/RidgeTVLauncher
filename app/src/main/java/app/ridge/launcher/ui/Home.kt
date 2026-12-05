@@ -26,6 +26,7 @@ import kotlin.math.roundToInt
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -74,6 +75,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
@@ -227,6 +229,32 @@ fun HomeScreen(
                 System.currentTimeMillis() - it.updatedAt < settings.musicHours * 3_600_000L
         }
     }
+    // Idle: after a minute with no button press the dock, its hint, the profile switch and the gear tuck
+    // away, leaving the wallpaper, clock, weather and music. The first button press only brings them back.
+    var idle by remember { mutableStateOf(false) }
+    var keyTick by remember { mutableIntStateOf(0) }
+    var swallowUp by remember { mutableStateOf(false) }
+    val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
+    DisposableEffect(lifecycle) {
+        val obs = androidx.lifecycle.LifecycleEventObserver { _, e -> if (e == androidx.lifecycle.Lifecycle.Event.ON_RESUME) keyTick++ }
+        lifecycle.addObserver(obs)
+        onDispose { lifecycle.removeObserver(obs) }
+    }
+    LaunchedEffect(keyTick, resetKey, shelf, allAppsOpen) {
+        idle = false
+        if (shelf || allAppsOpen) return@LaunchedEffect
+        delay(IDLE_MS)
+        idle = true
+    }
+    val tuck by animateFloatAsState(if (idle) 1f else 0f, tween(if (idle) 1200 else 350), label = "tuck")
+    // While music plays on the home screen, keep the TV awake, so the system screensaver doesn't cover it.
+    // With nothing playing the usual screensaver and sleep timers apply.
+    val view = androidx.compose.ui.platform.LocalView.current
+    val musicPlaying = track?.playing == true
+    DisposableEffect(musicPlaying) {
+        view.keepScreenOn = musicPlaying
+        onDispose { view.keepScreenOn = false }
+    }
     // Where the clock's digits end, so the caption sits just under them (photos place the clock per photo).
     var clockBottom by remember { mutableIntStateOf(520) }
 
@@ -311,8 +339,19 @@ fun HomeScreen(
         Modifier
             .fillMaxSize()
             .clipToBounds()
+            // Coming back from Settings or All apps (focus returns here) counts as a button press.
+            .onFocusChanged { if (it.hasFocus) keyTick++ }
             .onPreviewKeyEvent { e ->
-                if (shelf && e.type == KeyEventType.KeyDown && e.key == Key.DirectionUp) { closeShelf(); true } else false
+                when {
+                    // Waking from idle: this press (and its release) only brings the dock back.
+                    e.type == KeyEventType.KeyDown && idle -> { swallowUp = true; keyTick++; true }
+                    e.type == KeyEventType.KeyUp && swallowUp -> { swallowUp = false; true }
+                    e.type == KeyEventType.KeyDown -> {
+                        keyTick++
+                        if (shelf && e.key == Key.DirectionUp) { closeShelf(); true } else false
+                    }
+                    else -> false
+                }
             },
     ) {
         Box(
@@ -409,9 +448,11 @@ fun HomeScreen(
                     onTopRowFocus = { selected.value = null },
                     onSwitchProfile = onSwitchProfile,
                     onOpenSettings = onOpenSettings,
+                    tuck = { tuck },
                 )
                 Column(
-                    Modifier.fillMaxWidth().padding(top = 816.px),
+                    Modifier.fillMaxWidth().padding(top = 816.px)
+                        .graphicsLayer { alpha = 1f - tuck; translationY = tuck * 90f },
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(4.px),
                 ) {
@@ -476,6 +517,9 @@ fun HomeScreen(
     }
 }
 
+/** How long the home screen waits, with no button pressed, before the dock tucks away. */
+private const val IDLE_MS = 60_000L
+
 fun weatherLine(w: WeatherReading, fahrenheit: Boolean): String {
     fun d(c: Double) = (if (fahrenheit) c * 9 / 5 + 32 else c).roundToInt()
     return "${d(w.temperature)}° ${Wmo.describe(w.code)} · H ${d(w.high)}° L ${d(w.low)}°"
@@ -520,6 +564,7 @@ private fun Header(
     onTopRowFocus: () -> Unit,
     onSwitchProfile: (String) -> Unit,
     onOpenSettings: () -> Unit,
+    tuck: () -> Float = { 0f },
 ) {
     Box(Modifier.fillMaxWidth().padding(start = 96.px, end = 96.px, top = 64.px)) {
         // Centred, like the clock and the dock; its first line sits level with the profile switch.
@@ -529,6 +574,7 @@ private fun Header(
         Row(
             Modifier
                 .align(Alignment.TopEnd)
+                .graphicsLayer { alpha = 1f - tuck() }
                 .focusRequester(topRowRequester)
                 .focusProperties { down = dockRequester }
                 .focusRestorer()
