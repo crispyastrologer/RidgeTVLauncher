@@ -10,7 +10,7 @@ For each photo in app/src/main/assets/photos it:
      and app/src/main/assets/photo-clock.json,
   5. writes design/screens/photo-clock-review.jpg, a contact sheet of every photo with its clock.
 
-Run once on a PC:  tools/.venv/Scripts/python tools/photo_masks.py
+Run once on a PC:  tools/.venv/Scripts/python tools/photo_masks.py [photo names to redo only those]
 """
 import json
 import os
@@ -44,8 +44,8 @@ DEFAULT_TOP = 130
 RUN = 14
 SMOOTH = 7
 EDGE = 2.0
-# Glyph top stays below the header lines and above the dock.
-GLYPH_MIN, GLYPH_MAX = 205, 540
+# Glyph top stays below the centred date and weather lines (they end at about y 145) and above the dock.
+GLYPH_MIN, GLYPH_MAX = 175, 540
 
 
 def crop_16_9(img: Image.Image) -> Image.Image:
@@ -88,8 +88,7 @@ def skyline_mask(scenery: np.ndarray) -> np.ndarray:
 def choose_clock(fg: np.ndarray):
     """Best (top padding, font size, overlap), or None. fg is 1 where scenery is in front.
 
-    A smaller clock is narrower, so it can sit higher without touching the date and weather
-    lines on the left; the full size is preferred.
+    A smaller clock suits photos whose clear sky is shallow; the full size is preferred.
     """
     best = None
     centre = (X0 + X1) / 2
@@ -97,8 +96,7 @@ def choose_clock(fg: np.ndarray):
         k = size / 360
         gh, half, offset = int(GLYPH_H * k), (X1 - X0) / 2 * k, GLYPH_OFFSET * k
         x0, x1 = int(centre - half), int(centre + half)
-        g_min = 110 if x0 >= 540 else GLYPH_MIN
-        for g0 in range(g_min, GLYPH_MAX + 1, 5):
+        for g0 in range(GLYPH_MIN, GLYPH_MAX + 1, 5):
             region = fg[g0:g0 + gh, x0:x1]
             cut = int(gh * 0.7)
             top_cover = region[:cut].mean()
@@ -174,9 +172,12 @@ def main():
         result[key] = {'mask': True, 'clockTop': int(top), 'clockSize': size, 'cover': round(cover, 2)}
         thumbs.append(render_preview(img, alpha, int(top), f'{key}  top {top}  size {size}  overlap {cover:.0%}', size))
         print(f'{key}: clock top {top}, size {size}, bottom overlap {cover:.0%}')
-    if not only:
-        with open(CLOCK_JSON, 'w', encoding='utf-8') as f:
-            json.dump(result, f, indent=1, sort_keys=True)
+    # With photo names given, only those are redone and merged into the existing placements.
+    if only and os.path.exists(CLOCK_JSON):
+        with open(CLOCK_JSON, encoding='utf-8') as f:
+            result = {**json.load(f), **result}
+    with open(CLOCK_JSON, 'w', encoding='utf-8') as f:
+        json.dump(result, f, indent=1, sort_keys=True)
     cols = 5
     rows = (len(thumbs) + cols - 1) // cols
     sheet = Image.new('RGB', (cols * 480 + (cols + 1) * 8, rows * 270 + (rows + 1) * 8), (10, 10, 10))

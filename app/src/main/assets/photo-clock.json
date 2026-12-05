@@ -35,6 +35,10 @@
   "cover": 0.29,
   "mask": true
  },
+ "dawn-cloudy-3": {
+  "clockTop": 130,
+  "mask": false
+ },
  "dawn-dust-1": {
   "clockTop": 130,
   "mask": false
@@ -53,36 +57,40 @@
   "cover": 0.28,
   "mask": true
  },
- "dawn-haze-1": {
-  "clockSize": 360,
-  "clockTop": 173,
-  "cover": 0.32,
-  "mask": true
- },
  "dawn-haze-2": {
   "clockTop": 130,
   "mask": false
+ },
+ "dawn-haze-3": {
+  "clockSize": 360,
+  "clockTop": 198,
+  "cover": 0.3,
+  "mask": true
  },
  "day-clear-1": {
   "clockTop": 130,
   "mask": false
  },
- "day-clear-10": {
+ "day-clear-11": {
   "clockSize": 280,
-  "clockTop": 38,
+  "clockTop": 103,
+  "cover": 0.31,
+  "mask": true
+ },
+ "day-clear-12": {
+  "clockSize": 360,
+  "clockTop": 128,
   "cover": 0.3,
   "mask": true
  },
  "day-clear-2": {
-  "clockSize": 240,
-  "clockTop": 49,
-  "cover": 0.5,
-  "mask": true
+  "clockTop": 130,
+  "mask": false
  },
  "day-clear-3": {
-  "clockSize": 280,
-  "clockTop": 88,
-  "cover": 0.33,
+  "clockSize": 240,
+  "clockTop": 119,
+  "cover": 0.29,
   "mask": true
  },
  "day-clear-4": {
@@ -94,20 +102,12 @@
   "mask": false
  },
  "day-clear-6": {
-  "clockSize": 280,
-  "clockTop": 68,
-  "cover": 0.28,
+  "clockSize": 240,
+  "clockTop": 114,
+  "cover": 0.49,
   "mask": true
  },
  "day-clear-7": {
-  "clockTop": 130,
-  "mask": false
- },
- "day-clear-8": {
-  "clockTop": 130,
-  "mask": false
- },
- "day-clear-9": {
   "clockTop": 130,
   "mask": false
  },
@@ -124,10 +124,8 @@
   "mask": true
  },
  "day-cloudy-3": {
-  "clockSize": 280,
-  "clockTop": 48,
-  "cover": 0.31,
-  "mask": true
+  "clockTop": 130,
+  "mask": false
  },
  "day-cloudy-4": {
   "clockTop": 130,
@@ -143,10 +141,6 @@
   "clockTop": 130,
   "mask": false
  },
- "day-dust-2": {
-  "clockTop": 130,
-  "mask": false
- },
  "day-dust-3": {
   "clockTop": 130,
   "mask": false
@@ -157,14 +151,10 @@
   "cover": 0.32,
   "mask": true
  },
- "day-fog-1": {
-  "clockTop": 130,
-  "mask": false
- },
- "day-fog-2": {
-  "clockSize": 320,
-  "clockTop": 123,
-  "cover": 0.24,
+ "day-fog-3": {
+  "clockSize": 360,
+  "clockTop": 198,
+  "cover": 0.29,
   "mask": true
  },
  "day-haze-1": {
@@ -182,21 +172,13 @@
   "mask": true
  },
  "day-rain-1": {
-  "clockSize": 280,
-  "clockTop": 48,
-  "cover": 0.31,
-  "mask": true
+  "clockTop": 130,
+  "mask": false
  },
  "day-rain-2": {
   "clockSize": 360,
   "clockTop": 183,
   "cover": 0.3,
-  "mask": true
- },
- "day-rain-3": {
-  "clockSize": 360,
-  "clockTop": 143,
-  "cover": 0.28,
   "mask": true
  },
  "day-rain-4": {
@@ -235,12 +217,6 @@
   "clockTop": 130,
   "mask": false
  },
- "night-cloudy-1": {
-  "clockSize": 280,
-  "clockTop": 73,
-  "cover": 0.17,
-  "mask": true
- },
  "night-cloudy-2": {
   "clockTop": 130,
   "mask": false
@@ -248,16 +224,6 @@
  "night-cloudy-3": {
   "clockSize": 360,
   "clockTop": 418,
-  "cover": 0.3,
-  "mask": true
- },
- "night-cloudy-4": {
-  "clockTop": 130,
-  "mask": false
- },
- "night-cloudy-5": {
-  "clockSize": 360,
-  "clockTop": 218,
   "cover": 0.3,
   "mask": true
  },
@@ -279,16 +245,22 @@
   "cover": 0.32,
   "mask": true
  },
- "sunset-clear-4": {
-  "clockSize": 280,
-  "clockTop": 148,
-  "cover": 0.26,
-  "mask": true
- },
  "sunset-clear-5": {
   "clockSize": 360,
   "clockTop": 113,
   "cover": 0.39,
+  "mask": true
+ },
+ "sunset-clear-6": {
+  "clockSize": 320,
+  "clockTop": 138,
+  "cover": 0.32,
+  "mask": true
+ },
+ "sunset-clear-7": {
+  "clockSize": 280,
+  "clockTop": 143,
+  "cover": 0.26,
   "mask": true
  },
  "sunset-cloudy-1": {
@@ -307,6 +279,12 @@
   "cover": 0.3,
   "mask": true
  },
+ "sunset-cloudy-5": {
+  "clockSize": 280,
+  "clockTop": 103,
+  "cover": 0.29,
+  "mask": true
+ },
  "sunset-haze-1": {
   "clockSize": 360,
   "clockTop": 243,
@@ -317,6 +295,12 @@
   "clockSize": 360,
   "clockTop": 403,
   "cover": 0.28,
+  "mask": true
+ },
+ "sunset-haze-3": {
+  "clockSize": 360,
+  "clockTop": 163,
+  "cover": 0.3,
   "mask": true
  }
 }

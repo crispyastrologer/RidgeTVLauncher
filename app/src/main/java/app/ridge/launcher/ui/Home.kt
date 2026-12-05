@@ -146,7 +146,7 @@ fun formatTime(t: LocalDateTime, h24: Boolean): String = t.format(if (h24) TIME_
 
 /** The big dot-matrix clock: Doto 900, 360 px, top 130 px, centred. Only the ridge's peaks touch the digits. */
 @Composable
-fun BigClock(text: String, shadow: Boolean = false, top: Int = 130, size: Int = 360, font: String = "dot") {
+fun BigClock(text: String, shadow: Boolean = false, top: Int = 130, size: Int = 360, font: String = "dot", opacity: Int = 100) {
     val face = clockFace(font)
     val k = size / 360f
     BasicText(
@@ -158,7 +158,7 @@ fun BigClock(text: String, shadow: Boolean = false, top: Int = 130, size: Int = 
             fontSize = (size * face.scale).tx,
             lineHeight = (size * face.scale).tx,
             letterSpacing = (face.spacing * k).tx,
-            color = Ink.Paper,
+            color = Ink.Paper.copy(alpha = opacity / 100f),
             // A faint lift so white digits still read on bright sky, without a dark halo on the photo.
             shadow = if (shadow) Shadow(Color(0x38000000), Offset(0f, 2f), blurRadius = 16f) else null,
             textAlign = TextAlign.Center,
@@ -351,7 +351,7 @@ fun HomeScreen(
                         modifier = Modifier.fillMaxSize(),
                         airFx = if (condition != null) ({ frame; fx.drawAir(this) }) else null,
                     ) { clockTop, clockSize ->
-                        BigClock(formatTime(now, settings.clock24), shadow = true, top = clockTop, size = clockSize, font = settings.clockFont)
+                        BigClock(formatTime(now, settings.clock24), shadow = true, top = clockTop, size = clockSize, font = settings.clockFont, opacity = settings.clockOpacity)
                     }
                 } else if (solid != null || scene == null) {
                     SideEffect { clockBottom = 520 }
@@ -360,7 +360,7 @@ fun HomeScreen(
                         modifier = Modifier.fillMaxSize(),
                         airFx = if (condition != null) ({ frame; fx.drawAir(this) }) else null,
                     ) {
-                        BigClock(formatTime(now, settings.clock24), font = settings.clockFont)
+                        BigClock(formatTime(now, settings.clock24), font = settings.clockFont, opacity = settings.clockOpacity)
                     }
                 } else {
                     SideEffect { clockBottom = 520 }
@@ -373,7 +373,7 @@ fun HomeScreen(
                         skyFx = if (condition != null) ({ frame; fx.drawSky(this, scene.sun) }) else null,
                         airFx = if (condition != null) ({ frame; fx.drawAir(this) }) else null,
                     ) {
-                        BigClock(formatTime(now, settings.clock24), font = settings.clockFont)
+                        BigClock(formatTime(now, settings.clock24), font = settings.clockFont, opacity = settings.clockOpacity)
                     }
                 }
                 }
@@ -490,7 +490,11 @@ fun rememberCurrentPhoto(settings: LauncherSettings, weather: WeatherReading?, p
     val reading = weather?.takeIf { settings.weatherActive }
     val sky = previewSky?.sky ?: reading?.let { Wmo.condition(it.code, it.isDay).sky }
     val slot = if (previewSky?.night == true) DaySlot.Night else Photos.slot(now, reading?.sunriseTime, reading?.sunsetTime)
-    return Photos.pick(all, slot, sky, now)
+    // A photo chosen in the gallery stays on screen.
+    all.firstOrNull { it.key == settings.pinnedPhoto }?.let { return it }
+    // Photos the household hid don't come up (unless every photo is hidden).
+    val shown = remember(all, settings.hiddenPhotos) { all.filter { it.key !in settings.hiddenPhotos }.ifEmpty { all } }
+    return Photos.pick(shown, slot, sky, now)
 }
 
 /** True when the TV's "Remove animations" accessibility setting is on: draw one still frame instead. */
@@ -517,28 +521,14 @@ private fun Header(
     onSwitchProfile: (String) -> Unit,
     onOpenSettings: () -> Unit,
 ) {
-    Row(
-        Modifier.fillMaxWidth().padding(start = 96.px, end = 96.px, top = 64.px),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.Top,
-    ) {
-        // Short lines only: the clock can start at about x 420, so nothing here runs past about x 400.
+    Box(Modifier.fillMaxWidth().padding(start = 96.px, end = 96.px, top = 64.px)) {
+        // Centred, like the clock and the dock; its first line sits level with the profile switch.
         androidx.compose.runtime.CompositionLocalProvider(LocalTextLift provides if (Ink.lightState.value) null else TextLift) {
-        Column(verticalArrangement = Arrangement.spacedBy(12.px)) {
-            if (place != null) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(18.px)) {
-                    Box(Modifier.size(10.px).clip(CircleShape).background(Ink.Accent))
-                    // The town only ("Lisbon"), then the date.
-                    Mono(place.substringBefore(',').trim() + " · " + date, 22)
-                }
-            } else {
-                Mono(date, 22)
-            }
-            if (reading != null) WeatherLines(reading, settings.fahrenheit)
-        }
+            WeatherCentred(date, place, reading, settings.fahrenheit, Modifier.align(Alignment.TopCenter).padding(top = 8.px))
         }
         Row(
             Modifier
+                .align(Alignment.TopEnd)
                 .focusRequester(topRowRequester)
                 .focusProperties { down = dockRequester }
                 .focusRestorer()

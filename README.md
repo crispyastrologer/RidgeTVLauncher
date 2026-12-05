@@ -6,7 +6,7 @@ A calm home screen for Google TV and Android TV. A big clock tucked behind a lan
 
 ## What it does
 - **A dot-matrix clock**, big and quiet, tucked behind the scenery: in photos the trees, hills and rooftops sit in front of its digits. Bold, thin and monospaced faces are there too.
-- **Wallpapers that follow the weather.** Four drawn scenes (Mountains, Dunes, Skyline, Sea), 61 photos that change with the time of day and the weather, or a plain colour. Rain, snow, mist, clouds, stars and a moon at night, from the live forecast.
+- **Wallpapers that follow the weather.** Four drawn scenes (Mountains, Dunes, Skyline, Sea), 58 photos that change with the time of day and the weather, or a plain colour. Rain, snow, mist, clouds, stars and a moon at night, from the live forecast.
 - **A dock of up to seven apps.** Choose them in Settings. Press Right past the last app for every app on the TV.
 - **Suggestions from your apps.** Select an app on the dock and press Down: after what you were watching, the app's own suggestions and continue-watching rows (from the rows apps post to Android TV; Netflix shares part-watched shows this way).
 - **Keep watching.** Press Down from the dock: what you were watching, newest first, with a picture and how much is left. Select an app first to see only that app. When you finish an episode, an "Up next" card for the next one appears.
@@ -73,7 +73,7 @@ Other apps that publish a media session usually work too. Settings › Keep watc
 
 ## Credits
 - Weather: [Open-Meteo](https://open-meteo.com) (CC BY 4.0). Episode data: [TVmaze](https://www.tvmaze.com) (CC BY-SA 4.0).
-- Photos: 61 photos from Wikimedia Commons, credited one by one in [docs/PHOTO-CREDITS.md](docs/PHOTO-CREDITS.md) and in Settings › Wallpaper.
+- Photos: 53 photos from Wikimedia Commons and five scenes from [couch-tv](https://github.com/Seagey/couch-tv), credited one by one in [docs/PHOTO-CREDITS.md](docs/PHOTO-CREDITS.md) and in Settings › Wallpaper.
 - Line icons: [Lawnicons](https://github.com/LawnchairLauncher/lawnicons) by the Lawnchair team and contributors (Apache License 2.0).
 - Colour icons: [minimal-tv-icons](https://github.com/Mortisshadow/minimal-tv-icons) by Mortisshadow (MIT License). App logos belong to their owners.
 - Fonts: [Doto](https://fonts.google.com/specimen/Doto), [Inter](https://rsms.me/inter/) and [Space Mono](https://fonts.google.com/specimen/Space+Mono), all under the SIL Open Font License.

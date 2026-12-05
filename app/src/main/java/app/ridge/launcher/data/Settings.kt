@@ -40,6 +40,10 @@ data class LauncherSettings(
     val clockBehind: Boolean = true,
     /** Keep watching: apps left off the shelf (package names). */
     val hiddenApps: Set<String> = emptySet(),
+    /** Photos wallpaper: photos left out of the rotation (their names, such as "night-cloudy-2"). */
+    val hiddenPhotos: Set<String> = emptySet(),
+    /** Photos wallpaper: a photo chosen in the gallery, shown whatever the time and weather; null follows them. */
+    val pinnedPhoto: String? = null,
     /** The "Continue listening" line under the clock: "off", "plain", "artwork" or "dots". */
     val musicCaption: String = "artwork",
     /** How long after music stops the line stays, in hours. */
@@ -50,6 +54,8 @@ data class LauncherSettings(
     val firstRunDone: Boolean = false,
     /** The dock's frosted glass bar: 0 clear (no bar), 1 light, 2 medium, 3 strong blur and tint. */
     val dockFrost: Int = 2,
+    /** How solid the big clock is, in percent: 100 solid, 80 soft, 60 glass (the wallpaper shows through). */
+    val clockOpacity: Int = 80,
 ) {
     val activeProfile: Profile get() = profiles.firstOrNull { it.id == activeProfileId } ?: profiles.first()
     val weatherActive: Boolean get() = showWeather && place != null
@@ -80,11 +86,14 @@ private object Keys {
     val iconStyle = stringPreferencesKey("icon_style")
     val clockBehind = booleanPreferencesKey("clock_behind")
     val hiddenApps = stringPreferencesKey("hidden_apps")
+    val hiddenPhotos = stringPreferencesKey("hidden_photos")
+    val pinnedPhoto = stringPreferencesKey("pinned_photo")
     val musicCaption = stringPreferencesKey("music_caption")
     val musicHours = androidx.datastore.preferences.core.intPreferencesKey("music_hours")
     val recordingPaused = booleanPreferencesKey("recording_paused")
     val firstRunDone = booleanPreferencesKey("first_run_done")
     val dockFrost = androidx.datastore.preferences.core.intPreferencesKey("dock_frost")
+    val clockOpacity = androidx.datastore.preferences.core.intPreferencesKey("clock_opacity")
     val dockFrosted = booleanPreferencesKey("dock_frosted")   // before frost levels: on became medium
 }
 
@@ -121,11 +130,14 @@ class SettingsRepository(private val context: Context) {
             iconStyle = p[Keys.iconStyle] ?: defaults.iconStyle,
             clockBehind = p[Keys.clockBehind] ?: defaults.clockBehind,
             hiddenApps = p[Keys.hiddenApps]?.split(',')?.filter { it.isNotBlank() }?.toSet() ?: defaults.hiddenApps,
+            hiddenPhotos = p[Keys.hiddenPhotos]?.split(',')?.filter { it.isNotBlank() }?.toSet() ?: defaults.hiddenPhotos,
+            pinnedPhoto = p[Keys.pinnedPhoto]?.takeIf { it.isNotBlank() },
             musicCaption = p[Keys.musicCaption] ?: defaults.musicCaption,
             musicHours = p[Keys.musicHours] ?: defaults.musicHours,
             recordingPaused = p[Keys.recordingPaused] ?: defaults.recordingPaused,
             // Households set up before the walkthrough existed already have profiles saved: skip it for them.
             firstRunDone = p[Keys.firstRunDone] ?: (p[Keys.profiles] != null),
+            clockOpacity = p[Keys.clockOpacity] ?: defaults.clockOpacity,
             dockFrost = p[Keys.dockFrost] ?: p[Keys.dockFrosted]?.let { if (it) 2 else 0 } ?: defaults.dockFrost,
         )
     }
@@ -145,11 +157,14 @@ class SettingsRepository(private val context: Context) {
         p[Keys.iconStyle] = s.iconStyle
         p[Keys.clockBehind] = s.clockBehind
         p[Keys.hiddenApps] = s.hiddenApps.joinToString(",")
+        p[Keys.hiddenPhotos] = s.hiddenPhotos.joinToString(",")
+        p[Keys.pinnedPhoto] = s.pinnedPhoto.orEmpty()
         p[Keys.musicCaption] = s.musicCaption
         p[Keys.musicHours] = s.musicHours
         p[Keys.recordingPaused] = s.recordingPaused
         p[Keys.firstRunDone] = s.firstRunDone
         p[Keys.dockFrost] = s.dockFrost
+        p[Keys.clockOpacity] = s.clockOpacity
     }
 
     private fun encodeProfiles(list: List<Profile>): String =

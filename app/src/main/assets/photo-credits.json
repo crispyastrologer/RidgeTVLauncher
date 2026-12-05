@@ -35,6 +35,12 @@
   "source": "https://commons.wikimedia.org/wiki/File:Sunny_mist_in_the_mountains_at_golden_hour,_South-West_view_from_Mount_Nam_Xay,_Vang_Vieng,_Laos.jpg",
   "title": "Sunny mist in the mountains at golden hour, South-West view from Mount Nam Xay, Vang Vieng, Laos"
  },
+ "dawn-cloudy-3": {
+  "author": "JJ Harrison",
+  "licence": "CC BY-SA 2.5",
+  "source": "https://commons.wikimedia.org/wiki/File:Tessellated_Pavement_Sunrise_Landscape.jpg",
+  "title": "Tessellated Pavement at sunrise, Tasmania"
+ },
  "dawn-dust-1": {
   "author": "Giles Laurent",
   "licence": "CC BY-SA 4.0",
@@ -59,17 +65,17 @@
   "source": "https://commons.wikimedia.org/wiki/File:Karst_peaks_with_sea_of_clouds_at_sunrise,_South_view_from_the_top_of_Mount_Nam_Xay,_Vang_Vieng,_Laos.jpg",
   "title": "Karst peaks with sea of clouds at sunrise, South view from the top of Mount Nam Xay, Vang Vieng, Laos"
  },
- "dawn-haze-1": {
-  "author": "Juliancolton",
-  "licence": "CC BY-SA 4.0",
-  "source": "https://commons.wikimedia.org/wiki/File:Foggy_Watch_Hill_Cove_sunrise.jpg",
-  "title": "Foggy Watch Hill Cove sunrise"
- },
  "dawn-haze-2": {
   "author": "Jakub Hałun",
   "licence": "CC BY 4.0",
   "source": "https://commons.wikimedia.org/wiki/File:Wis%C5%82a_pod_Ochodz%C4%85_w_wojew%C3%B3dztwie_ma%C5%82opolskim,_20231119_0706_2690.jpg",
   "title": "Wisła pod Ochodzą w województwie małopolskim"
+ },
+ "dawn-haze-3": {
+  "author": "AI-generated for couch-tv (not a real place)",
+  "licence": "Free to use (couch-tv)",
+  "source": "https://github.com/Seagey/couch-tv",
+  "title": "Misty hills at dawn"
  },
  "day-clear-1": {
   "author": "Jakub Fryš",
@@ -77,11 +83,17 @@
   "source": "https://commons.wikimedia.org/wiki/File:Castle_Mountain.jpg",
   "title": "Castle Mountain"
  },
- "day-clear-10": {
-  "author": "Vyacheslav Argenberg",
-  "licence": "CC BY 4.0",
-  "source": "https://commons.wikimedia.org/wiki/File:Lebanon,_Baalbek,_Temple_of_Bacchus.jpg",
-  "title": "Temple of Bacchus, Baalbek, Lebanon"
+ "day-clear-11": {
+  "author": "AI-generated for couch-tv (not a real place)",
+  "licence": "Free to use (couch-tv)",
+  "source": "https://github.com/Seagey/couch-tv",
+  "title": "Alpine valley above clear water"
+ },
+ "day-clear-12": {
+  "author": "Diliff",
+  "licence": "CC BY-SA 3.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Grose_Valley,_NSW,_Australia_-_April_2013.jpg",
+  "title": "Grose Valley, Blue Mountains, NSW"
  },
  "day-clear-2": {
   "author": "Vyacheslav Argenberg",
@@ -119,18 +131,6 @@
   "source": "https://commons.wikimedia.org/wiki/File:Pigeon_Rocks_of_Beirut,_Rock_of_Raouche,_Beirut,_Lebanon.jpg",
   "title": "Pigeon Rocks (Raouché), Beirut, Lebanon"
  },
- "day-clear-8": {
-  "author": "Vyacheslav Argenberg",
-  "licence": "CC BY 4.0",
-  "source": "https://commons.wikimedia.org/wiki/File:Bsharri_(Becharre,_Bsharre)_village,_Kadisha_Valley,_Lebanon.jpg",
-  "title": "Bsharri village, Kadisha Valley, Lebanon"
- },
- "day-clear-9": {
-  "author": "Elias zaghrini",
-  "licence": "CC BY-SA 4.0",
-  "source": "https://commons.wikimedia.org/wiki/File:Port_de_Jbeil.jpg",
-  "title": "The old port of Byblos (Jbeil), Lebanon"
- },
  "day-cloudy-1": {
   "author": "Basile Morin",
   "licence": "CC BY-SA 4.0",
@@ -167,12 +167,6 @@
   "source": "https://commons.wikimedia.org/wiki/File:Uruq_Bani_Ma%27arid_Reserve,_Saudi_Arabia_(2025).jpg",
   "title": "Uruq Bani Ma'arid Reserve, Saudi Arabia (2025)"
  },
- "day-dust-2": {
-  "author": "Skander zarrad",
-  "licence": "CC BY-SA 4.0",
-  "source": "https://commons.wikimedia.org/wiki/File:Un_groupe_de_dromadaire_dans_le_desert_tunisien.jpg",
-  "title": "Un groupe de dromadaire dans le desert tunisien"
- },
  "day-dust-3": {
   "author": "Clément Bardot",
   "licence": "CC BY-SA 4.0",
@@ -185,17 +179,11 @@
   "source": "https://commons.wikimedia.org/wiki/File:Sossusvlei,_Namibia,_2018-08-06,_DD_040.jpg",
   "title": "Sossusvlei, Namibia, 2018-08-06,"
  },
- "day-fog-1": {
-  "author": "Frank Schulenburg",
-  "licence": "CC BY-SA 4.0",
-  "source": "https://commons.wikimedia.org/wiki/File:Rocks_at_Bodega_Head_on_a_foggy_morning.jpg",
-  "title": "Rocks at Bodega Head on a foggy morning"
- },
- "day-fog-2": {
-  "author": "Vyacheslav Argenberg",
-  "licence": "CC BY 4.0",
-  "source": "https://commons.wikimedia.org/wiki/File:Heavy_fog_in_Kadisha_Valley,_Lebanon.jpg",
-  "title": "Heavy fog in the Kadisha Valley, Lebanon"
+ "day-fog-3": {
+  "author": "AI-generated for couch-tv (not a real place)",
+  "licence": "Free to use (couch-tv)",
+  "source": "https://github.com/Seagey/couch-tv",
+  "title": "Fog over a forested valley"
  },
  "day-haze-1": {
   "author": "Rbrechko",
@@ -226,12 +214,6 @@
   "licence": "CC BY-SA 4.0",
   "source": "https://commons.wikimedia.org/wiki/File:Dark_rain_clouds_departing_over_Brofjorden.jpg",
   "title": "Dark rain clouds departing over Brofjorden"
- },
- "day-rain-3": {
-  "author": "W.carter",
-  "licence": "CC0",
-  "source": "https://commons.wikimedia.org/wiki/File:Rain_over_Holma_marina.jpg",
-  "title": "Rain over Holma marina"
  },
  "day-rain-4": {
   "author": "Basile Morin",
@@ -275,12 +257,6 @@
   "source": "https://commons.wikimedia.org/wiki/File:Lofoten,_Norway_(Unsplash).jpg",
   "title": "Lofoten, Norway"
  },
- "night-cloudy-1": {
-  "author": "David Kernan",
-  "licence": "CC BY 4.0",
-  "source": "https://commons.wikimedia.org/wiki/File:Tokyo_Tower,_Minato_City.jpg",
-  "title": "Tokyo Tower, Minato City"
- },
  "night-cloudy-2": {
   "author": "Wilfredor",
   "licence": "CC BY-SA 4.0",
@@ -292,18 +268,6 @@
   "licence": "CC BY-SA 4.0",
   "source": "https://commons.wikimedia.org/wiki/File:Lower_Manhattan_from_Jersey_City_September_2020_panorama.jpg",
   "title": "Lower Manhattan from Jersey City September 2020 panorama"
- },
- "night-cloudy-4": {
-  "author": "Wilfredor",
-  "licence": "CC0",
-  "source": "https://commons.wikimedia.org/wiki/File:Chateau_Frontenac_illuminated_at_night_in_Quebec_City.jpg",
-  "title": "Chateau Frontenac illuminated at night in Quebec City"
- },
- "night-cloudy-5": {
-  "author": "Serge Melki from Indianapolis, USA",
-  "licence": "CC BY 2.0",
-  "source": "https://commons.wikimedia.org/wiki/File:Jounieh_Bay_at_Night_Fisheye_(4012889090).jpg",
-  "title": "Jounieh Bay at night, Lebanon"
  },
  "sunset-clear-1": {
   "author": "Nir B. Gurung",
@@ -323,17 +287,23 @@
   "source": "https://commons.wikimedia.org/wiki/File:Itsukushima-jinja_torii_at_sunset,_Miyajima,_Japan,_20240816_1812_4144.jpg",
   "title": "Itsukushima-jinja torii at sunset, Miyajima, Japan"
  },
- "sunset-clear-4": {
-  "author": "Moahim",
-  "licence": "CC BY-SA 4.0",
-  "source": "https://commons.wikimedia.org/wiki/File:2018_-_Nyhavn_on_sunset.jpg",
-  "title": "2018 - Nyhavn on sunset"
- },
  "sunset-clear-5": {
   "author": "Vyacheslav Argenberg",
   "licence": "CC BY 4.0",
   "source": "https://commons.wikimedia.org/wiki/File:Pigeon_Rocks_at_sunset,_Beirut,_Lebanon.jpg",
   "title": "Pigeon Rocks at sunset, Beirut, Lebanon"
+ },
+ "sunset-clear-6": {
+  "author": "AI-generated for couch-tv (not a real place)",
+  "licence": "Free to use (couch-tv)",
+  "source": "https://github.com/Seagey/couch-tv",
+  "title": "Mountain lake at twilight"
+ },
+ "sunset-clear-7": {
+  "author": "Christian Ferrer",
+  "licence": "CC BY 4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Sunset_on_the_Aresquiers_beach.jpg",
+  "title": "Aresquiers beach at sunset, France"
  },
  "sunset-cloudy-1": {
   "author": "Basile Morin",
@@ -353,6 +323,12 @@
   "source": "https://commons.wikimedia.org/wiki/File:Rapanui_Rock_during_sunset,_Sumner,_Christchurch,_New_Zealand.jpg",
   "title": "Rapanui Rock during sunset, Sumner, Christchurch, New Zealand"
  },
+ "sunset-cloudy-5": {
+  "author": "Basile Morin",
+  "licence": "CC BY-SA 4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Colorful_sky_with_orange_clouds_reflecting_in_the_water_of_a_paddy_field,_at_sunset,_Vang_Vieng,_Laos.jpg",
+  "title": "Sunset over paddy fields, Vang Vieng, Laos"
+ },
  "sunset-haze-1": {
   "author": "Thomas  Heins from Friesenheim, Deutschland",
   "licence": "CC BY 4.0",
@@ -364,5 +340,11 @@
   "licence": "CC BY 4.0",
   "source": "https://commons.wikimedia.org/wiki/File:Sunset_in_Kadisha_Valley,_Lebanon.jpg",
   "title": "Sunset in the Kadisha Valley, Lebanon"
+ },
+ "sunset-haze-3": {
+  "author": "AI-generated for couch-tv (not a real place)",
+  "licence": "Free to use (couch-tv)",
+  "source": "https://github.com/Seagey/couch-tv",
+  "title": "Volcano at golden hour over misty forest"
  }
 }

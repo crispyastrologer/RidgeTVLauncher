@@ -15,8 +15,11 @@ enum class DaySlot { Dawn, Day, Sunset, Night }
 /** A bundled photo, named `<slot>-<weather>-<n>.jpg`, for example `dawn-fog-2.jpg`. */
 data class Photo(val asset: String, val key: String, val slot: String, val weather: String)
 
-/** Who made a photo and under which licence. All are from Wikimedia Commons; see docs/PHOTO-CREDITS.md. */
-data class PhotoCredit(val title: String, val author: String, val licence: String, val source: String)
+/** Who made a photo and under which licence; see docs/PHOTO-CREDITS.md. */
+data class PhotoCredit(val title: String, val author: String, val licence: String, val source: String) {
+    /** Where it came from: couch-tv for its scenes, otherwise Wikimedia Commons. */
+    val where get() = if ("couch-tv" in source) "couch-tv" else "Wikimedia Commons"
+}
 
 object Photos {
     /** The wallpaper setting value that means "photos that follow the time and weather". */

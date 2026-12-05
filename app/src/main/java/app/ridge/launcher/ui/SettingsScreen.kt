@@ -72,6 +72,7 @@ import kotlinx.coroutines.withContext
 import app.ridge.launcher.data.Profile
 import kotlinx.coroutines.launch
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.draw.alpha
 
 private val SECTIONS = listOf("Profiles", "Dock", "Weather", "Wallpaper", "Style", "Clock", "Keep watching", "TV settings")
 private const val TV_SETTINGS = 7
@@ -482,9 +483,27 @@ private fun WallpaperSection(settings: LauncherSettings, onUpdate: ((LauncherSet
         val credit = remember(photo) { Photos.credit(context, photo) }
         Spacer(Modifier.height(20.px))
         Para(
-            "Now showing: " + (credit?.let { "${it.title}, by ${it.author} (${it.licence}, Wikimedia Commons)" } ?: photo.key),
+            "Now showing: " + (credit?.let { "${it.title}, by ${it.author} (${it.licence}, ${it.where})" } ?: photo.key),
             color = Ink.Grey, size = 15,
         )
+        Spacer(Modifier.height(14.px))
+        val hideButton = remember { FocusRequester() }
+        Row(Modifier.focusRestorer().focusGroup(), horizontalArrangement = Arrangement.spacedBy(14.px)) {
+            // Don't like this one? It leaves the rotation and the next photo that fits takes its place.
+            Pill("Hide this photo", modifier = Modifier.focusRequester(hideButton), onClick = {
+                onUpdate { it.copy(hiddenPhotos = it.hiddenPhotos + photo.key, pinnedPhoto = it.pinnedPhoto.takeUnless { k -> k == photo.key }) }
+            })
+            // A chosen photo stays until this: then the time of day and the weather choose again.
+            // The button goes away, so focus moves to Hide rather than out to the sections.
+            if (settings.pinnedPhoto != null) Pill("Back to rotation", onClick = {
+                onUpdate { it.copy(pinnedPhoto = null) }
+                runCatching { hideButton.requestFocus() }
+            })
+        }
+    }
+    if (settings.wallpaper == Photos.WALLPAPER_ID) {
+        Spacer(Modifier.height(28.px))
+        PhotoGallery(settings, photo?.key, onUpdate)
     }
     Spacer(Modifier.height(24.px))
     Spacer(Modifier.height(16.px))
@@ -496,6 +515,83 @@ private fun WallpaperSection(settings: LauncherSettings, onUpdate: ((LauncherSet
         Pill("Off", on = !settings.weatherEffects, onClick = { onUpdate { it.copy(weatherEffects = false) } })
     }
     Para("Rain, snow, fog, sun rays and stars follow the weather where you live. On Photos, rain, snow and mist fall over the picture.", size = 15)
+}
+
+/**
+ * Every bundled photo, by time of day. OK puts a photo in the rotation or takes it out (out ones are dimmed);
+ * holding OK shows it now and keeps it on ("Back to rotation" lets the time and weather choose again).
+ * All on / All off make it quick to start from nothing and pick a few. With none on, all are used.
+ */
+@Composable
+private fun PhotoGallery(settings: LauncherSettings, showing: String?, onUpdate: ((LauncherSettings) -> LauncherSettings) -> Unit) {
+    val context = LocalContext.current
+    val all = remember { Photos.all(context) }
+    val on = all.count { it.key !in settings.hiddenPhotos }
+    Mono("Photos in the rotation · $on of ${all.size}", 16, color = Ink.Muted)
+    Spacer(Modifier.height(6.px))
+    Para(
+        "OK puts a photo in the rotation or takes it out. Hold OK to show it now. The time of day and the weather " +
+            "choose among the photos that are on; with none on, all of them are used.",
+        size = 15,
+    )
+    Spacer(Modifier.height(14.px))
+    Row(Modifier.focusRestorer().focusGroup(), horizontalArrangement = Arrangement.spacedBy(14.px)) {
+        Pill("All on", onClick = { onUpdate { it.copy(hiddenPhotos = emptySet()) } })
+        Pill("All off", onClick = { onUpdate { it.copy(hiddenPhotos = all.map { p -> p.key }.toSet(), pinnedPhoto = null) } })
+    }
+    listOf("dawn" to "Dawn", "day" to "Day", "sunset" to "Sunset", "night" to "Night").forEach { (slot, label) ->
+        val photos = all.filter { it.slot == slot }
+        if (photos.isEmpty()) return@forEach
+        Spacer(Modifier.height(22.px))
+        Mono(label, 15, color = Ink.Grey, tracking = 1.5)
+        Spacer(Modifier.height(12.px))
+        photos.chunked(5).forEach { row ->
+            Row(Modifier.padding(bottom = 16.px).focusRestorer().focusGroup(), horizontalArrangement = Arrangement.spacedBy(18.px)) {
+                row.forEach { p ->
+                    val hidden = p.key in settings.hiddenPhotos
+                    GalleryThumb(
+                        p, hidden, showing = p.key == showing,
+                        onClick = {
+                            onUpdate { s ->
+                                if (hidden) s.copy(hiddenPhotos = s.hiddenPhotos - p.key)
+                                else s.copy(hiddenPhotos = s.hiddenPhotos + p.key, pinnedPhoto = s.pinnedPhoto.takeUnless { it == p.key })
+                            }
+                        },
+                        onHold = { onUpdate { s -> s.copy(pinnedPhoto = p.key, hiddenPhotos = s.hiddenPhotos - p.key) } },
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun GalleryThumb(photo: Photo, hidden: Boolean, showing: Boolean, onClick: () -> Unit, onHold: () -> Unit) {
+    val context = LocalContext.current
+    val source = remember { MutableInteractionSource() }
+    val focused by source.collectIsFocusedAsState()
+    val image by produceState<ImageBitmap?>(null, photo.asset) {
+        value = withContext(Dispatchers.IO) { Photos.load(context, photo.asset, 320) }
+    }
+    val shape = RoundedCornerShape(12.px)
+    Box(
+        Modifier
+            .width(220.px)
+            .height(124.px)
+            .clip(shape)
+            .background(Color(0xFF1A1A1B))
+            .onLongOk(onHold)
+            .clickable(interactionSource = source, indication = null, onClick = onClick),
+    ) {
+        image?.let { Image(it, photo.key, Modifier.fillMaxSize().alpha(if (hidden) .28f else 1f), contentScale = ContentScale.Crop) }
+        if (hidden) Mono("Off", 13, Modifier.align(Alignment.Center), color = Ink.Paper, tracking = 1.5)
+        if (showing) Mono(
+            "Showing", 12,
+            Modifier.align(Alignment.BottomStart).padding(8.px).background(Ink.Accent, RoundedCornerShape(6.px)).padding(horizontal = 8.px, vertical = 3.px),
+            color = Color(0xFF0B0B0C), tracking = 1.5,
+        )
+        Box(Modifier.fillMaxSize().border(if (focused) 4.px else 1.px, if (focused) Ink.Accent else Ink.LineSoft, shape))
+    }
 }
 
 @Composable
@@ -601,6 +697,14 @@ private fun ClockSection(settings: LauncherSettings, onUpdate: ((LauncherSetting
         Pill("24 hour", modifier = Modifier.focusRequester(first), on = settings.clock24, onClick = { onUpdate { it.copy(clock24 = true) } })
         Pill("12 hour", on = !settings.clock24, onClick = { onUpdate { it.copy(clock24 = false) } })
     }
+    Spacer(Modifier.height(16.px))
+    SettingRow(Modifier.focusRestorer().focusGroup()) {
+        Sans("Look", 28, Modifier.weight(1f), weight = FontWeight.Medium)
+        listOf(100 to "Solid", 80 to "Soft", 60 to "Glass").forEach { (value, label) ->
+            Pill(label, on = settings.clockOpacity == value, onClick = { onUpdate { it.copy(clockOpacity = value) } })
+        }
+    }
+    Para("Soft and Glass let the wallpaper show through the digits a little.", size = 15)
 }
 
 // ---------------------------------------------------------------- Weather

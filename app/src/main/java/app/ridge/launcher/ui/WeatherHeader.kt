@@ -1,6 +1,10 @@
 package app.ridge.launcher.ui
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -21,33 +25,41 @@ import app.ridge.launcher.data.Wmo
 import kotlin.math.roundToInt
 
 /*
- * The weather under the header's first line, as short lines that stay clear of the clock (the big clock
- * can start as far left as x 420 on the 1920 grid, so nothing here runs past about x 400):
- *   11° LIGHT DRIZZLE
- *   9° ■■■■■■□□□□□□ 11°   today's low to high in small squares, the accent square at now
- *   ≡ GOOD   ☼ 0   ◊ 98%  air quality, today's peak UV, humidity
- * Temperature scale, signs and pixel icons are adapted from alexandre-farah's Ridge 1.2.0.
+ * The date, place and weather, centred at the top of the screen in line with the clock and the dock:
+ *   ● SAT 5 DEC · LISBON · 11° LIGHT DRIZZLE
+ *   9° ■■■■■■□□□□□□ 11°    ≡ GOOD   ☼ 0   ◊ 98%
+ * Today's low to high in small squares (the accent square at now), then air quality, today's peak UV and
+ * humidity. Temperature scale, signs and pixel icons are adapted from alexandre-farah's Ridge 1.2.0.
  */
 @Composable
-fun WeatherLines(w: WeatherReading, fahrenheit: Boolean) {
+fun WeatherCentred(date: String, place: String?, w: WeatherReading?, fahrenheit: Boolean, modifier: Modifier = Modifier) {
     fun d(c: Double) = (if (fahrenheit) c * 9 / 5 + 32 else c).roundToInt()
-    // Quiet and even: the reading in full white, then two lines of details in one size and one soft white.
+    // Quiet and even: the first line in full white, the details in one smaller size and one soft white.
     val soft = Ink.Paper.copy(alpha = .78f)
-    Column(verticalArrangement = Arrangement.spacedBy(9.px)) {
-        val sky = Wmo.describe(w.code)
-        Mono(if (sky.isNotEmpty()) "${d(w.temperature)}° $sky" else "${d(w.temperature)}°", 20, color = Ink.Paper)
-        TemperatureDots(w, ::d, soft)
-        val signs = listOfNotNull(
-            w.airWord?.let { PixelIcons.Air to it },
-            w.uv?.let { PixelIcons.Sun to "${it.roundToInt()}" },
-            w.humidity?.let { PixelIcons.Drop to "$it%" },
-        )
-        if (signs.isNotEmpty()) {
-            Row(horizontalArrangement = Arrangement.spacedBy(24.px), verticalAlignment = Alignment.CenterVertically) {
-                signs.forEach { (icon, value) ->
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.px), verticalAlignment = Alignment.CenterVertically) {
-                        PixelIcon(icon, soft)
-                        Mono(value, 17, color = soft)
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(14.px), horizontalAlignment = Alignment.CenterHorizontally) {
+        val sky = w?.let { Wmo.describe(it.code) }
+        val reading = w?.let { if (!sky.isNullOrEmpty()) "${d(it.temperature)}° $sky" else "${d(it.temperature)}°" }
+        // The town only ("Lisbon").
+        val line = listOfNotNull(date, place?.substringBefore(',')?.trim(), reading).joinToString("  ·  ")
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.px)) {
+            if (place != null) Box(Modifier.size(10.px).clip(CircleShape).background(Ink.Accent))
+            Mono(line, 22, color = Ink.Paper)
+        }
+        if (w == null) return@Column
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(40.px)) {
+            TemperatureDots(w, ::d, soft)
+            val signs = listOfNotNull(
+                w.airWord?.let { PixelIcons.Air to it },
+                w.uv?.let { PixelIcons.Sun to "${it.roundToInt()}" },
+                w.humidity?.let { PixelIcons.Drop to "$it%" },
+            )
+            if (signs.isNotEmpty()) {
+                Row(horizontalArrangement = Arrangement.spacedBy(24.px), verticalAlignment = Alignment.CenterVertically) {
+                    signs.forEach { (icon, value) ->
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.px), verticalAlignment = Alignment.CenterVertically) {
+                            PixelIcon(icon, soft)
+                            Mono(value, 17, color = soft)
+                        }
                     }
                 }
             }
