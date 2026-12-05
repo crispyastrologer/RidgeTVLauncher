@@ -140,13 +140,13 @@ class WeatherFx {
     fun drawSky(scope: DrawScope, sun: Offset?) = with(scope) {
         val c = condition ?: return@with
         grid {
-            if (c.night) drawRect(Color(0x8C030408))
+            // Night darkening comes from each scene's own night sky (Wallpaper), not a grey wash here.
             tint(c.sky)?.let { drawRect(it) }
             stars.forEach { s ->
                 val a = (.3f + .35f * sin(time * s.s + s.ph)).coerceIn(0f, 1f)
                 drawCircle(Ink.Paper.copy(alpha = a), s.r, Offset(s.x, s.y))
             }
-            if (sun != null && c.night) puff(sun.x, sun.y, 280f, Ink.Paper, .16f)
+            if (sun != null && c.night) puff(sun.x, sun.y, 240f, Ink.Paper, .08f)
             if (sun != null && !c.night && (c.sky == Sky.Clear || c.sky == Sky.PartlyCloudy)) {
                 val k = if (c.sky == Sky.Clear) 1f else .55f
                 val pulse = .85f + .15f * sin(time * .8f)

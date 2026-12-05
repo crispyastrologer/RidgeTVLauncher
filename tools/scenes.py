@@ -266,21 +266,37 @@ def skyline():
     slim = rect(1090, 160, 30, H - 160)                       # a pencil-thin tower behind the digits
     landmarks = ' '.join([one_wtc, empire, chrysler, slim])
 
-    windows = []
-    for x, top, w in near_tops:
-        for wy in range(int(top) + 22, H - 40, 18):
-            for wx in range(int(x) + 12, int(x + w) - 10, 18):
-                if rnd.random() < 0.018:
-                    windows.append(rect(wx, wy, 3, 4))
+    def lit(tops, size, pitch, chance, run, bottom):
+        """Lit windows on a grid over each block. A lit window often has lit neighbours on its floor (a flat
+        with the lights on), so they come in short runs rather than single specks."""
+        ww, wh = size
+        px, py = pitch
+        out = []
+        for x, top, w in tops:
+            for wy in range(int(top) + 18, bottom, py):
+                on = False
+                for wx in range(int(x) + 10, int(x + w) - ww - 6, px):
+                    on = rnd.random() < (run if on else chance)
+                    if on:
+                        out.append(rect(wx, wy, ww, wh))
+        return out
+
+    _, mid_tops = blocks(2, 600, 90, 190, 90, 180)
+    windows = lit(near_tops, (6, 8), (15, 22), 0.07, 0.55, H - 190)
+    far_windows = lit(mid_tops, (4, 5), (11, 15), 0.05, 0.45, 700)
     back = [
         layer(far, 0xFF5B5A5D, 0xFF4E4E52, 400, 620),
         layer(rect(0, 460, W, 200), 0x00FFFFFF, 0x12FFFFFF, 460, 660, role='haze'),
         layer(mid + ' ' + landmarks, 0xFF3E3F44, 0xFF2F3034, 60, 700),
+        layer(' '.join(far_windows), 0xFFF3E2B8, 0xFFF3E2B8, 300, 700, 0.5, role='lights'),
+        # Red beacons on the masts.
+        layer(' '.join([rect(258, 42, 4, 4), rect(1648, 84, 4, 4), rect(1830, 110, 4, 4), rect(1103, 158, 4, 4)]),
+              0xFFFF5A48, 0xFFFF5A48, 40, 170, 0.9, role='lights'),
         layer(rect(0, 520, W, 160), 0x00C8CCD4, 0x1EC8CCD4, 520, 680, role='haze'),  # haze behind the near blocks
     ]
     front = [
         layer(near, 0xFF222327, 0xFF18191C, 400, 900),
-        layer(' '.join(windows), 0xFFF3E2B8, 0xFFF3E2B8, 400, 1080, 0.7, role='lights'),
+        layer(' '.join(windows), 0xFFF3E2B8, 0xFFF3E2B8, 400, 1080, 0.6, role='lights'),
         layer(rect(0, 760, W, 180), 0x00C8CCD4, 0x14C8CCD4, 760, 940, role='haze'),
         layer(rect(0, 900, W, 180), 0xFF0E0F11, 0xFF060606, 900, 1080),   # the quay
     ]
@@ -313,6 +329,7 @@ def sea():
     back = [
         layer(ridge_path(island), 0xFF5A5A5C, 0xFF4E4E50, 430, 480),
         layer(ridge_path(headland) + ' ' + lighthouse, 0xFF3C3D40, 0xFF2C2D30, 320, 480),
+        layer(rect(180, 326, 10, 5), 0xFFFFE2A8, 0xFFFFE2A8, 320, 335, 1.0, role='lights'),   # the lamp
     ]
     # Water: lighter at the horizon, darker toward us; wave lines closer together near the horizon.
     lines = []
@@ -397,8 +414,36 @@ def svg_preview(s, path, clock='14:21', accent=0xFFFF4D2E):
     open(path, 'w', encoding='utf-8').write(''.join(out))
 
 
+# Night: each scene's own sky and, for its solid layers from the back forward, a (top, bottom) gradient,
+# in moonlit blues (violet for the dunes) with clear steps between the layers. The app fades to these.
+NIGHT = {
+    'mountains': ([0xFF03050B, 0xFF08101F, 0xFF15233D, 0xFF22324F],
+                  [(0xFF33425F, 0xFF27344D), (0xFF1F2A40, 0xFF182235), (0xFF111827, 0xFF0D1320),
+                   (0xFF080C15, 0xFF060910), (0xFF040509, 0xFF020306)]),
+    'dunes': ([0xFF05050C, 0xFF0F0E21, 0xFF221F3D, 0xFF2E2A4A],
+              [(0xFF3E3956, 0xFF332F49), (0xFF2B2740, 0xFF232035), (0xFF1C192B, 0xFF161422),
+               (0xFF0F0D18, 0xFF0B0A12), (0xFF060509, 0xFF040306)]),
+    'skyline': ([0xFF04060C, 0xFF0B1226, 0xFF1F2442, 0xFF3A3052],
+                [(0xFF262C45, 0xFF20263B), (0xFF161B2C, 0xFF121726), (0xFF0B0E18, 0xFF080A12),
+                 (0xFF040509, 0xFF020306)]),
+    'sea': ([0xFF03050B, 0xFF08101F, 0xFF15233D, 0xFF22324F],
+            [(0xFF202C45, 0xFF1B253B), (0xFF121A2B, 0xFF0E1523), (0xFF1A2640, 0xFF05080E),
+             (0xFF040509, 0xFF020306)]),
+}
+
+
+def add_night(s):
+    sky, colours = NIGHT[s['id']]
+    s['nightSky'] = sky
+    solid = [l for l in s['back'] + s['front'] if not l.get('clip') and not l.get('role')]
+    assert len(solid) == len(colours), (s['id'], len(solid))
+    for l, (top, bottom) in zip(solid, colours):
+        l['nightTop'], l['nightBottom'] = top, bottom
+    return s
+
+
 def main():
-    scenes = [mountains(), dunes(), skyline(), sea()]
+    scenes = [add_night(s) for s in [mountains(), dunes(), skyline(), sea()]]
     os.makedirs(OUT, exist_ok=True)
     for s in scenes:
         with open(os.path.join(OUT, s['id'] + '.json'), 'w', encoding='utf-8', newline='\n') as o:

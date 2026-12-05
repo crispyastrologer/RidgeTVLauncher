@@ -58,9 +58,9 @@ Your photo: cover crop, clock in front, scrim rgba(0,0,0,0.6) at the top fading 
 All values on the 1920 × 1080 canvas. Exact behaviour is in `design/mockup.html` (press W to cycle conditions).
 - Sun glow: radial rgba(255,120,80) at 32% fading out over 560 px, plus a core rgba(255,170,130) at 28% over 220 px, pulsing ±15% over about 8 s. Rays: 12 wedges about 5° wide and 950 px long, rgba(255,205,175) at 5 to 8.5%, additive, turning once every 4 minutes or so. Halved for some cloud.
 - Clouds: soft radial puffs, rgba(225,223,218) at 13 to 18%, or rgba(120,122,126) at 22% for rain and storms, drifting 5 to 14 px/s.
-- Sky tints: overcast rgba(18,20,23,0.35), drizzle 0.3, rain rgba(14,16,19,0.42), storm rgba(6,7,10,0.55), fog rgba(150,150,148,0.1), snow rgba(205,210,215,0.07), night adds rgba(3,4,8,0.55).
+- Sky tints: overcast rgba(18,20,23,0.35), drizzle 0.3, rain rgba(14,16,19,0.42), storm rgba(6,7,10,0.55), fog rgba(150,150,148,0.1), snow rgba(205,210,215,0.07). Night uses each scene's own night sky and layer colours (deep blues, violet for Dunes) instead of a dark wash.
 - Rain: #D2D6DA streaks, 1.8 px (1.2 px drizzle), 24 to 46 px long (64 px storm), 16 to 42% opacity, falling 1200 to 1650 px/s (up to 2100 px/s storm), slanted 12% (22% storm).
 - Snow: off-white dots of radius 1.5 to 4.5 px, 45 to 90% opacity, falling 40 to 110 px/s with a sideways sway.
 - Mist: 8 wide soft bands, rgba(205,205,202) at 9 to 17%, from y 330 down, drifting in alternating directions.
 - Stars: 150 dots in the top half, twinkling between 0 and 65% opacity.
-- Sun state: dimmed 35% for fog, drizzle and snow; hidden for overcast, rain and storms; off-white moon at night. The Sea scene's red reflections follow the sun.
+- Sun state: dimmed 35% for fog, drizzle and snow; hidden for overcast, rain and storms; off-white moon at night, 28% smaller, with a fainter halo. The Sea scene's red reflections follow the sun.

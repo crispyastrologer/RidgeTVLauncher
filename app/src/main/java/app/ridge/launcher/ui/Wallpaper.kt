@@ -35,9 +35,9 @@ import kotlin.math.roundToInt
 /**
  * One layer of a scene on the 1920 x 1080 grid: a filled path with a vertical gradient. [clip] layers
  * (shadow faces) only draw inside the layer before them. [role] "haze" thins out at night, "lights"
- * (windows) glow at night; other layers darken and cool at night.
+ * (windows) glow at night; other layers fade to their own [nightBrush] at night (moonlit blues).
  */
-class SceneLayer(val path: Path, val brush: Brush, val alpha: Float, val clip: Boolean, val role: String?)
+class SceneLayer(val path: Path, val brush: Brush, val alpha: Float, val clip: Boolean, val role: String?, val nightBrush: Brush? = null)
 
 class Glint(val x: Float, val y: Float, val w: Float, val h: Float, val alpha: Float)
 
@@ -49,6 +49,8 @@ class Scene(
     val id: String,
     val label: String,
     val sky: List<Color>,
+    /** The sky at night (four stops, like [sky]); null darkens the day sky instead. */
+    val nightSky: List<Color>?,
     val sun: Offset,
     val sunRadius: Float,
     val back: List<SceneLayer>,
@@ -87,6 +89,9 @@ object Scenes {
             alpha = o.optDouble("alpha", 1.0).toFloat(),
             clip = o.optBoolean("clip", false),
             role = o.optString("role").takeIf { it.isNotEmpty() },
+            nightBrush = if (o.has("nightTop")) {
+                Brush.verticalGradient(listOf(color(o.getLong("nightTop")), color(o.getLong("nightBottom"))), startY = y0, endY = y1)
+            } else null,
         )
     }
 
@@ -98,6 +103,7 @@ object Scenes {
             id = o.getString("id"),
             label = o.getString("label"),
             sky = (0 until sky.length()).map { color(sky.getLong(it)) },
+            nightSky = o.optJSONArray("nightSky")?.let { n -> (0 until n.length()).map { color(n.getLong(it)) } },
             sun = Offset(sun.getDouble(0).toFloat(), sun.getDouble(1).toFloat()),
             sunRadius = o.optDouble("sunR", 44.0).toFloat(),
             back = layers(o.getJSONArray("back")),
@@ -183,9 +189,10 @@ private val NightShade = Color(0xFF04060C)
 private fun DrawScope.drawLayers(layers: List<SceneLayer>, night: Float) {
     var body: Path? = null
     for (l in layers) {
-        val alpha = when (l.role) {
-            "haze" -> l.alpha * (1f - 0.7f * night)
-            "lights" -> l.alpha * (0.25f + 0.75f * night)
+        val alpha = when {
+            l.role == "haze" -> l.alpha * (1f - 0.7f * night)
+            l.role == "lights" -> l.alpha * (0.25f + 0.75f * night)
+            l.clip -> l.alpha * (1f - 0.4f * night)   // shadow faces soften in moonlight
             else -> l.alpha
         }
         val prev = body
@@ -196,7 +203,11 @@ private fun DrawScope.drawLayers(layers: List<SceneLayer>, night: Float) {
         }
         if (!l.clip && l.role == null) {
             body = l.path
-            if (night > 0f) drawPath(l.path, NightShade, alpha = 0.5f * night)
+            if (night > 0f) {
+                val nb = l.nightBrush
+                if (nb != null) drawPath(l.path, nb, alpha = l.alpha * night)
+                else drawPath(l.path, NightShade, alpha = 0.5f * night)
+            }
         }
     }
 }
@@ -282,13 +293,18 @@ fun Wallpaper(
     val sky = remember(scene) {
         Brush.verticalGradient(0f to scene.sky[0], .38f to scene.sky[1], .62f to scene.sky[2], 1f to scene.sky[3])
     }
+    val nightSky = remember(scene) {
+        scene.nightSky?.let { Brush.verticalGradient(0f to it[0], .38f to it[1], .62f to it[2], 1f to it[3]) }
+    }
     Box(modifier.background(sky)) {
+        if (nightSky != null && night > 0f) Canvas(Modifier.fillMaxSize()) { drawRect(nightSky, alpha = night) }
         if (skyFx != null) Canvas(Modifier.fillMaxSize().graphicsLayer(), onDraw = skyFx)
         Canvas(Modifier.fillMaxSize().graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }) {
             onGrid {
-                val r = scene.sunRadius
+                // At night the sun becomes a smaller moon with a fainter glow.
+                val r = scene.sunRadius * (1f - 0.28f * night)
                 drawCircle(
-                    Brush.radialGradient(listOf(sunColor.copy(alpha = 0.26f * sunAlpha), Color.Transparent), scene.sun, r * 5),
+                    Brush.radialGradient(listOf(sunColor.copy(alpha = 0.26f * (1f - 0.4f * night) * sunAlpha), Color.Transparent), scene.sun, r * 5),
                     radius = r * 5, center = scene.sun,
                 )
                 drawCircle(sunColor.copy(alpha = sunAlpha), radius = r, center = scene.sun)
