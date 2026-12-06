@@ -27,6 +27,23 @@ class HomeActivity : ComponentActivity() {
         // Parsing the scene art takes a moment; the home screen draws the wallpaper as soon as it's ready.
         Thread { Scenes.load(applicationContext) }.start()
         setContent { RidgeApp(vm, homePresses, previewSky, debugStyle) }
+        // Apps installed or removed while Ridge is on screen (over ADB, or from a phone) show up straight away.
+        val filter = android.content.IntentFilter().apply {
+            addAction(Intent.ACTION_PACKAGE_ADDED)
+            addAction(Intent.ACTION_PACKAGE_REMOVED)
+            addAction(Intent.ACTION_PACKAGE_CHANGED)
+            addDataScheme("package")
+        }
+        registerReceiver(packagesChanged, filter)
+    }
+
+    private val packagesChanged = object : android.content.BroadcastReceiver() {
+        override fun onReceive(context: android.content.Context, intent: Intent) { vm.refreshApps() }
+    }
+
+    override fun onDestroy() {
+        runCatching { unregisterReceiver(packagesChanged) }
+        super.onDestroy()
     }
 
     override fun onResume() {
