@@ -49,6 +49,22 @@ object Tmdb {
         return info
     }
 
+    /** The backdrop of the best-known film with exactly this title (punctuation and case aside), if any. */
+    fun filmBackdrop(title: String): String? {
+        if (!available) return null
+        val q = java.net.URLEncoder.encode(title, "UTF-8")
+        val json = get("https://api.themoviedb.org/3/search/movie?api_key=${BuildConfig.TMDB_KEY}&query=$q") ?: return null
+        val results = runCatching { JSONObject(json).optJSONArray("results") }.getOrNull() ?: return null
+        fun key(s: String) = s.lowercase().filter { it.isLetterOrDigit() }
+        val want = key(title)
+        val match = (0 until results.length()).map { results.getJSONObject(it) }
+            .filter { key(it.optString("title")) == want || key(it.optString("original_title")) == want }
+            .maxByOrNull { it.optDouble("popularity") } ?: return null
+        val path = match.optString("backdrop_path").takeIf { it.startsWith("/") }
+            ?: match.optString("poster_path").takeIf { it.startsWith("/") } ?: return null
+        return IMG + "w780" + path
+    }
+
     private fun get(url: String): String? = runCatching {
         val c = URL(url).openConnection() as HttpURLConnection
         c.connectTimeout = 8000; c.readTimeout = 10000

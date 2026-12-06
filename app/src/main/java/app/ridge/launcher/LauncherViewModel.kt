@@ -143,7 +143,7 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
                     val finished = items.filter { !it.isOpened && it.finished && it.updatedAt > cutoff }.distinctBy { it.title }.take(6)
                     _upNext.value = finished.mapNotNull { UpNext.next(getApplication(), it) }
                     val missing = items.filter { !it.isOpened && !it.finished && it.artPath == null }.distinctBy { it.title }.take(8)
-                    _artFallback.value = missing.mapNotNull { i -> UpNext.episodeArt(getApplication(), i)?.let { i.title to it } }.toMap()
+                    _artFallback.value = missing.mapNotNull { i -> (UpNext.episodeArt(getApplication(), i) ?: UpNext.filmArt(getApplication(), i))?.let { i.title to it } }.toMap()
                 }
             }
         }

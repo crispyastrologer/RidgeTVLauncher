@@ -74,7 +74,7 @@ Other apps that publish a media session usually work too. Settings › Keep watc
 
 ## Privacy
 - Everything Ridge records stays on the TV. There are no Ridge accounts and no analytics.
-- Ridge contacts: **Open-Meteo** for the weather (the location you pick), **TVmaze** for the next episode and missing episode pictures (the show's title only), and **Prime Video's website** for titles (the content id Prime sends). Only for a profile that connects Trakt: **Trakt** (its watchlist, lists and progress; what you watch in iPlayer, Disney+ and Prime Video is sent only if you switch that on for the profile) and **TMDB** (posters and where to watch, by TMDB id). Nothing else.
+- Ridge contacts: **Open-Meteo** for the weather (the location you pick), **TVmaze** for the next episode and missing episode pictures (the show's title only), and **Prime Video's website** for titles (the content id Prime sends), and **TMDB** for a picture when an app sends a film without one (the film's title only; Disney+ does this). Only for a profile that connects Trakt: **Trakt** (its watchlist, lists and progress; what you watch in iPlayer, Disney+ and Prime Video is sent only if you switch that on for the profile) and **TMDB** (posters and where to watch, by TMDB id). Nothing else.
 
 ## Credits
 - Weather: [Open-Meteo](https://open-meteo.com) (CC BY 4.0). Episode data: [TVmaze](https://www.tvmaze.com) (CC BY-SA 4.0).

@@ -780,6 +780,20 @@ private fun Modifier.dockBar(wall: ImageBitmap?, blur: GraphicsLayer, wallTopLef
     }
 }
 
+/**
+ * A title reduced for telling cards apart: case, punctuation, bracketed tags ("[Ultra HD]") and a trailing
+ * season or series ("- Season 4", ": Series 2", "S4") left out. Prime Video's page names a show "Invincible -
+ * Season 4" while its own continue row says "Invincible"; without this both showed (6 December).
+ */
+internal fun sameTitle(title: String): String {
+    fun key(s: String) = s.lowercase().filter { it.isLetterOrDigit() }
+    val short = title
+        .replace(Regex("""\s*[\[(][^\])]*[\])]"""), "")
+        .replace(Regex("""(?<=\S)[\s:\-–—,.]+(?:season|series)\s*\d+\b.*$|(?<=\S)[\s:\-–—,.]+S\d+(?:\s*E\d+)?\b.*$""", RegexOption.IGNORE_CASE), "")
+    // A title that is only a season ("Series 7 Killers" keeps its words) falls back to the whole title.
+    return key(short).ifEmpty { key(title) }
+}
+
 /** How much wider each dock slot is than its icon, on each side ((128 - 112) / 2). */
 private const val DOCK_SLOT_EDGE = 8f
 
@@ -1135,8 +1149,9 @@ private fun ShelfArea(
     ).sortedByDescending { it.updatedAt }
     // The apps' own continue rows come after Ridge's own history (skipping anything Ridge already has);
     // with an app selected, its suggestions follow ("For you", its playlists).
-    // Same show, slightly different names ("The Body" / "THE BODY:") count as the same card.
-    fun same(title: String) = title.lowercase().filter { it.isLetterOrDigit() }
+    // Same show, slightly different names ("The Body" / "THE BODY:", "Invincible - Season 4" / "Invincible")
+    // count as the same card.
+    fun same(title: String) = sameTitle(title)
     val known = cards.map { it.packageName to same(it.title) }.toMutableSet()
     fun card(s: app.ridge.launcher.data.Suggestion, meta: String) = ShelfCard(
         key = "s/${s.source}/${s.kind}/${s.title}",
