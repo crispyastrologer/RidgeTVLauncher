@@ -803,30 +803,36 @@ private fun Modifier.softCircle(): Modifier =
             )
         }
 
-/** A soft glow in the accent colour around the focused dock app, fading in with [amount]. */
+/**
+ * A soft glow around the focused (round) dock app, fading in with [amount]. Drawn as radial gradients that
+ * follow a Gaussian blur's fall-off outside the circle: a blur mask filter looked the same but was redrawn
+ * at 4K on every frame of the focus animation and halved the dock's frame rate (6 December).
+ */
+@Suppress("UNUSED_PARAMETER")
 private fun Modifier.focusGlow(amount: Float, shape: RoundedCornerShape): Modifier = composed {
     val unit = LocalUnit.current
     val density = LocalDensity.current
     val accent = Ink.Accent
     drawBehind {
         if (amount <= 0f) return@drawBehind
-        val outline = shape.createOutline(size, layoutDirection, this)
-        val path = android.graphics.Path().apply {
-            val rect = outline.bounds
-            val radius = shape.topStart.toPx(size, this@drawBehind)
-            addRoundRect(rect.left, rect.top, rect.right, rect.bottom, radius, radius, android.graphics.Path.Direction.CW)
-        }
-        drawIntoCanvas { canvas ->
-            // Refined, not neon: a faint wide halo that is mostly white with a hint of the accent, then a soft
-            // white light hugging the edge.
-            val tinted = androidx.compose.ui.graphics.lerp(accent, Color.White, .6f)
-            for ((blurDp, colour) in listOf(40f to tinted.copy(alpha = .38f), 12f to Color.White.copy(alpha = .30f))) {
-                val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
-                    color = colour.copy(alpha = colour.alpha * amount).toArgb()
-                    maskFilter = android.graphics.BlurMaskFilter(with(density) { (blurDp * unit).dp.toPx() }, android.graphics.BlurMaskFilter.Blur.OUTER)
-                }
-                canvas.nativeCanvas.drawPath(path, paint)
-            }
+        val r = size.minDimension / 2
+        // Refined, not neon: a faint wide halo that is mostly white with a hint of the accent, then a soft
+        // white light hugging the edge.
+        val tinted = androidx.compose.ui.graphics.lerp(accent, Color.White, .6f)
+        for ((blurDp, colour) in listOf(40f to tinted.copy(alpha = .38f), 12f to Color.White.copy(alpha = .30f))) {
+            val b = with(density) { (blurDp * unit).dp.toPx() }
+            val outer = r + 1.75f * b
+            fun at(d: Float) = (r + d * b) / outer
+            val c = colour.copy(alpha = colour.alpha * amount)
+            fun a(k: Float) = c.copy(alpha = c.alpha * k)
+            drawCircle(
+                Brush.radialGradient(
+                    0f to Color.Transparent, (r - 0.5f) / outer to Color.Transparent,
+                    at(0f) to a(.5f), at(.29f) to a(.31f), at(.58f) to a(.16f), at(1.16f) to a(.023f), 1f to Color.Transparent,
+                    center = center, radius = outer,
+                ),
+                radius = outer,
+            )
         }
     }
 }
