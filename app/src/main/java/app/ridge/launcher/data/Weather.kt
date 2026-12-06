@@ -52,7 +52,7 @@ data class WeatherReading(
 private fun JSONObject.number(key: String): Double? = if (has(key) && !isNull(key)) getDouble(key) else null
 
 /** A place search result, shown as "Name, Region, Country". */
-data class PlaceResult(val name: String, val region: String?, val country: String?, val latitude: Double, val longitude: Double) {
+data class PlaceResult(val name: String, val region: String?, val country: String?, val latitude: Double, val longitude: Double, val countryCode: String? = null) {
     val longName: String get() = listOfNotNull(name, region, country).joinToString(", ")
     /** What the home screen shows: "Lisbon, Portugal" style, the place and its region (or country). */
     val shortName: String get() = "$name, ${region?.takeIf { it != name } ?: country ?: ""}".trimEnd(',', ' ')
@@ -122,6 +122,7 @@ object OpenMeteo {
                 country = o.optString("country").takeIf { it.isNotBlank() },
                 latitude = o.getDouble("latitude"),
                 longitude = o.getDouble("longitude"),
+                countryCode = o.optString("country_code").takeIf { it.length == 2 }?.uppercase(),
             )
         }
     }

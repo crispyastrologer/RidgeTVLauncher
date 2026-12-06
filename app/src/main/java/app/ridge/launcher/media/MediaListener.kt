@@ -42,6 +42,10 @@ class MediaListener : NotificationListenerService() {
     private val tracked = HashMap<MediaSession.Token, Pair<MediaController, MediaController.Callback>>()
     @Volatile private var activeProfile = LauncherSettings.DEFAULT_PROFILE_ID
     @Volatile private var paused = false
+    @Volatile private var scrobbling = emptySet<String>()
+    /** Trakt calls one at a time, so a title is matched once and its start, pause and stop stay in order. */
+    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+    private val traktScope = CoroutineScope(SupervisorJob() + Dispatchers.IO.limitedParallelism(1))
     private var manager: MediaSessionManager? = null
 
     private val sessionsChanged = MediaSessionManager.OnActiveSessionsChangedListener { list -> track(list.orEmpty()) }
@@ -55,7 +59,13 @@ class MediaListener : NotificationListenerService() {
     }
 
     override fun onListenerConnected() {
-        scope.launch { SettingsRepository(applicationContext).settings.collect { activeProfile = it.activeProfileId; paused = it.recordingPaused } }
+        app.ridge.launcher.data.Trakt.init(applicationContext)
+        app.ridge.launcher.data.Scrobbler.init(applicationContext)
+        scope.launch {
+            SettingsRepository(applicationContext).settings.collect {
+                activeProfile = it.activeProfileId; paused = it.recordingPaused; scrobbling = it.traktScrobble
+            }
+        }
         val m = getSystemService(MediaSessionManager::class.java)
         manager = m
         val me = ComponentName(this, MediaListener::class.java)
@@ -76,6 +86,7 @@ class MediaListener : NotificationListenerService() {
     override fun onDestroy() {
         onListenerDisconnected()
         scope.cancel()
+        traktScope.cancel()
         super.onDestroy()
     }
 
@@ -113,7 +124,10 @@ class MediaListener : NotificationListenerService() {
         val primeId = meta.getString(MediaMetadata.METADATA_KEY_MEDIA_ID)?.takeIf { c.packageName == PrimeTitles.PACKAGE && PrimeTitles.isPrimeId(it) }
         val prime = primeId?.let { id ->
             PrimeTitles.cached(id) ?: run {
-                scope.launch { if (PrimeTitles.lookUp(id) != null) main.post { record(c) } }
+                scope.launch {
+                    val t = PrimeTitles.lookUp(id)
+                                        if (t != null) main.post { record(c) }
+                }
                 return skip("looking up the Prime title")
             }
         }
@@ -127,7 +141,9 @@ class MediaListener : NotificationListenerService() {
         val subtitle = if (prime != null) null else listOf(
             MediaMetadata.METADATA_KEY_DISPLAY_SUBTITLE, MediaMetadata.METADATA_KEY_ARTIST, MediaMetadata.METADATA_KEY_ALBUM,
         ).firstNotNullOfOrNull { k -> meta.getString(k)?.trim()?.takeIf { it.isNotEmpty() && it != title } }
-        val duration = meta.getLong(MediaMetadata.METADATA_KEY_DURATION).coerceAtLeast(0)
+        // Prime Video sends no running time (-1); its page has one.
+        val duration = meta.getLong(MediaMetadata.METADATA_KEY_DURATION).takeIf { it > 0 }
+            ?: prime?.minutes?.let { it * 60_000L } ?: 0L
         val position = if (state.state == PlaybackState.STATE_PLAYING && state.lastPositionUpdateTime > 0) {
             state.position + ((SystemClock.elapsedRealtime() - state.lastPositionUpdateTime) * state.playbackSpeed).toLong()
         } else state.position
@@ -136,6 +152,12 @@ class MediaListener : NotificationListenerService() {
         val artUri = listOf(MediaMetadata.METADATA_KEY_ART_URI, MediaMetadata.METADATA_KEY_ALBUM_ART_URI, MediaMetadata.METADATA_KEY_DISPLAY_ICON_URI)
             .firstNotNullOfOrNull { meta.getString(it)?.takeIf { s -> s.isNotBlank() } } ?: prime?.imageUrl
         val profile = activeProfile
+        if (profile in scrobbling && !anonymousMusic) {
+            val playing = state.state == PlaybackState.STATE_PLAYING
+            traktScope.launch {
+                runCatching { app.ridge.launcher.data.Scrobbler.update(profile, pkg, title, subtitle, prime, playing, position, duration) }
+            }
+        }
         c.sessionActivity?.let { Sessions.remember(pkg, title, it) }
         // When an app moves on to the next video it can send the new title a moment before the new picture.
         // A new title still showing the last title's picture waits for its own (otherwise it's saved for good).

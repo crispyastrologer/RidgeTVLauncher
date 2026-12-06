@@ -19,6 +19,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.ridge.launcher.LauncherViewModel
 import app.ridge.launcher.data.Condition
+import app.ridge.launcher.data.Trakt
 import kotlin.math.min
 
 /**
@@ -40,6 +41,7 @@ fun RidgeApp(vm: LauncherViewModel, homePresses: Int, previewSky: Condition?, de
     val artFallback by vm.artFallback.collectAsStateWithLifecycle()
     var showSettings by remember { mutableStateOf(false) }
     var showAllApps by remember { mutableStateOf(false) }
+    var showLibrary by remember { mutableStateOf(false) }
     var request by remember { mutableStateOf<TextRequest?>(null) }
     var settingsWasOpen by remember { mutableStateOf(false) }
     val gear = remember { FocusRequester() }
@@ -50,6 +52,7 @@ fun RidgeApp(vm: LauncherViewModel, homePresses: Int, previewSky: Condition?, de
     LaunchedEffect(homePresses) {
         showSettings = false
         showAllApps = false
+        showLibrary = false
         request = null
     }
     LaunchedEffect(showSettings) {
@@ -72,7 +75,7 @@ fun RidgeApp(vm: LauncherViewModel, homePresses: Int, previewSky: Condition?, de
             // Settings and All apps keep the usual dark look.
             val solid = Solids.byId(s.wallpaper)
             val solidColor = solid?.let { Solids.colorOf(it, Color(s.accent)) }
-            val homeOnly = !showSettings && !showAllApps && request == null && s.firstRunDone
+            val homeOnly = !showSettings && !showAllApps && !showLibrary && request == null && s.firstRunDone
             val lightHome = homeOnly && solidColor != null && Solids.isLight(solidColor)
             val accentHome = homeOnly && solid?.color == null && solid != null
             SideEffect {
@@ -94,7 +97,7 @@ fun RidgeApp(vm: LauncherViewModel, homePresses: Int, previewSky: Condition?, de
                 mediaAccess = mediaAccess,
                 previewSky = previewSky,
                 photo = photo,
-                animate = !showSettings && !showAllApps,
+                animate = !showSettings && !showAllApps && !showLibrary,
                 // Changes when the walkthrough finishes too, so Home then starts on the dock.
                 resetKey = homePresses * 2 + if (s.firstRunDone) 1 else 0,
                 gearRequester = gear,
@@ -115,6 +118,8 @@ fun RidgeApp(vm: LauncherViewModel, homePresses: Int, previewSky: Condition?, de
                 onOpenSettings = { showSettings = true },
                 allAppsOpen = showAllApps,
                 onOpenAllApps = { showAllApps = true },
+                onOpenLibrary = if (Trakt.available) ({ showLibrary = true }) else null,
+                libraryOpen = showLibrary,
                 onRemoveCard = vm::removeCard,
             )
             if (showAllApps) {
@@ -122,6 +127,14 @@ fun RidgeApp(vm: LauncherViewModel, homePresses: Int, previewSky: Condition?, de
                     apps = apps,
                     onLaunch = { pkg -> showAllApps = false; vm.launch(pkg) },
                     onClose = { showAllApps = false },
+                )
+            }
+            if (showLibrary) {
+                LibraryScreen(
+                    settings = s,
+                    apps = apps,
+                    onLaunch = { pkg -> showLibrary = false; vm.launch(pkg) },
+                    onClose = { showLibrary = false },
                 )
             }
             if (showSettings) {

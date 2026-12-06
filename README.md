@@ -10,6 +10,7 @@ A calm home screen for Google TV and Android TV. A big clock tucked behind a lan
 - **A dock of up to seven apps.** Choose them in Settings. Press Right past the last app for every app on the TV.
 - **Suggestions from your apps.** Select an app on the dock and press Down: after what you were watching, the app's own suggestions and continue-watching rows (from the rows apps post to Android TV; Netflix shares part-watched shows this way).
 - **Keep watching.** Press Down from the dock: what you were watching, newest first, with a picture and how much is left. Select an app first to see only that app. When you finish an episode, an "Up next" card for the next one appears.
+- **Library (Trakt).** Press Left on the first dock app: your Trakt watchlist, Up next and lists as posters. OK on one shows which of your apps carry it in your country; Stremio opens the exact film or episode. Each profile connects its own Trakt account with a code at trakt.tv/activate, and can switch on sending what it watches in BBC iPlayer, Disney+ and Prime Video to Trakt (Settings › Library; only confident matches are sent, and each can be undone).
 - **Profiles.** Up to five, each with their own Keep watching.
 - **Style.** Accent colour, four clock faces, and app icons as the originals or in matching line, dot and colour styles.
 - **Remote first.** Everything works with the arrows, OK and Back.
@@ -72,11 +73,12 @@ Ridge can only show what each app reports while it plays:
 Other apps that publish a media session usually work too. Settings › Keep watching lets you hide apps from the shelf, pause recording, or clear a profile's history. Long-press OK on a card to remove it.
 
 ## Privacy
-- Everything Ridge records stays on the TV. There are no accounts and no analytics.
-- Ridge contacts: **Open-Meteo** for the weather (the location you pick), **TVmaze** for the next episode and missing episode pictures (the show's title only), and **Prime Video's website** for titles (the content id Prime sends). Nothing else.
+- Everything Ridge records stays on the TV. There are no Ridge accounts and no analytics.
+- Ridge contacts: **Open-Meteo** for the weather (the location you pick), **TVmaze** for the next episode and missing episode pictures (the show's title only), and **Prime Video's website** for titles (the content id Prime sends). Only for a profile that connects Trakt: **Trakt** (its watchlist, lists and progress; what you watch in iPlayer, Disney+ and Prime Video is sent only if you switch that on for the profile) and **TMDB** (posters and where to watch, by TMDB id). Nothing else.
 
 ## Credits
 - Weather: [Open-Meteo](https://open-meteo.com) (CC BY 4.0). Episode data: [TVmaze](https://www.tvmaze.com) (CC BY-SA 4.0).
+- Library: [Trakt](https://trakt.tv) for lists and progress; posters and where to watch from [TMDB](https://www.themoviedb.org) (watch providers by JustWatch). This product uses the TMDB API but is not endorsed or certified by TMDB.
 - Photos: 84 photos from Wikimedia Commons and five scenes from [couch-tv](https://github.com/Seagey/couch-tv), credited one by one in [docs/PHOTO-CREDITS.md](docs/PHOTO-CREDITS.md) and in Settings › Wallpaper.
 - Line icons: [Lawnicons](https://github.com/LawnchairLauncher/lawnicons) by the Lawnchair team and contributors (Apache License 2.0).
 - Colour icons: [minimal-tv-icons](https://github.com/Mortisshadow/minimal-tv-icons) by Mortisshadow (MIT License). App logos belong to their owners.
@@ -91,6 +93,14 @@ Kotlin and Jetpack Compose, minSdk 30. Build with JDK 17 and the Android SDK:
 
 ```
 ./gradlew assembleRelease
+```
+
+The Library needs your own free API keys, also in `keystore.properties` (without them the Library is simply hidden):
+
+```
+traktClientId=…        # trakt.tv/oauth/applications, redirect URI urn:ietf:wg:oauth:2.0:oob
+                       # (Trakt apps made before October 2026 also have a secret: traktClientSecret=…)
+tmdbKey=…              # themoviedb.org, Settings › API (the v3 key)
 ```
 
 The APK lands in `app/build/outputs/apk/release/`. Release builds are signed with the key described in a git-ignored `keystore.properties`; without that file they're signed with your debug key, which is fine for your own TV (it won't install over the published release, so uninstall that first).

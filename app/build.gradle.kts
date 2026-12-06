@@ -23,6 +23,10 @@ android {
         targetSdk = 35
         versionCode = 7
         versionName = "1.3.0"
+        // Trakt and TMDB keys for the Library, from keystore.properties (git-ignored). Blank id: the Library is hidden. The secret is optional (newer Trakt apps have none).
+        buildConfigField("String", "TRAKT_ID", "\"${keystore.getProperty("traktClientId", "")}\"")
+        buildConfigField("String", "TRAKT_SECRET", "\"${keystore.getProperty("traktClientSecret", "")}\"")
+        buildConfigField("String", "TMDB_KEY", "\"${keystore.getProperty("tmdbKey", "")}\"")
     }
 
     signingConfigs {

@@ -13,7 +13,20 @@ object PrimeTitles {
     const val PACKAGE = "com.amazon.amazonvideo.livingroom"
     private const val PREFIX = "amzn1.dv.gti."
 
-    data class Title(val name: String, val imageUrl: String?)
+    /**
+     * [name] is what Keep watching shows. For Trakt: an episode's [show], [season] and [episode] (an episode's
+     * id opens its season's page, which lists each episode by id), or a film's [year] and [minutes].
+     */
+    data class Title(
+        val name: String,
+        val imageUrl: String?,
+        val show: String? = null,
+        val season: Int? = null,
+        val episode: Int? = null,
+        val isMovie: Boolean = false,
+        val year: Int? = null,
+        val minutes: Int? = null,
+    )
 
     private val known = ConcurrentHashMap<String, Title>()
     private val pending = ConcurrentHashMap.newKeySet<String>()
@@ -38,13 +51,38 @@ object PrimeTitles {
             val name = unescape(raw).removePrefix("Prime Video:").removePrefix("Watch ").removeSuffix("| Prime Video").trim()
             if (name.isEmpty() || name.equals("Prime Video", ignoreCase = true)) return null
             val image = Regex("""property="og:image" content="([^"]+)"""").find(html)?.groupValues?.get(1)
-            return Title(name, image).also { known[id] = it }
+            return details(html, id, name, image).also { known[id] = it }
         } catch (e: Exception) {
             return null
         } finally {
             pending.remove(id)
         }
     }
+
+    /** Reads the page's data for [id]: its episode number, the season and the show, or that it's a film. */
+    private fun details(html: String, id: String, name: String, image: String?): Title {
+        // The page mentions the id many times, mostly as short stubs; the fields are spread over the fuller ones.
+        val entries = Regex(Regex.escape("\"$id\":{")).findAll(html).map { m ->
+            val end = html.indexOf("\"amzn1.dv.gti.", m.range.last).takeIf { it > 0 } ?: html.length
+            html.substring(m.range.first, minOf(end, m.range.first + 8000))
+        }.toList()
+        fun int(key: String, s: String) = Regex(""""$key":(\d+)""").find(s)?.groupValues?.get(1)?.toIntOrNull()
+        fun int(key: String) = entries.firstNotNullOfOrNull { int(key, it) }
+        val kind = entries.firstNotNullOfOrNull { Regex(""""entityType":"([^"]+)"""").find(it)?.groupValues?.get(1) }
+        val episode = int("episodeNumber")
+        val minutes = int("duration")?.let { it / 60 }
+        val year = int("releaseYear")
+        if (episode != null) {
+            val season = int("seasonNumber", html)
+            val show = Regex(""""parentTitle":"([^"]+)"""").find(html)?.groupValues?.get(1)?.let(::clean)
+                ?: Regex("""^(.+?) Season \d+""").find(name)?.groupValues?.get(1)
+            return Title(name, image, show = show, season = season, episode = episode, year = year, minutes = minutes)
+        }
+        return Title(name, image, isMovie = kind == "Movie", year = year, minutes = minutes)
+    }
+
+    /** "The Grand Tour [Ultra HD]" to "The Grand Tour". */
+    private fun clean(s: String) = unescape(s).replace(Regex("""\s*\[[^]]*]"""), "").trim()
 
     private fun unescape(s: String) = s.replace("&amp;", "&").replace("&#39;", "'").replace("&quot;", "\"").replace("&lt;", "<").replace("&gt;", ">")
 }

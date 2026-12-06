@@ -71,11 +71,13 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import app.ridge.launcher.data.Profile
 import kotlinx.coroutines.launch
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.draw.alpha
 
-private val SECTIONS = listOf("Profiles", "Dock", "Weather", "Wallpaper", "Style", "Clock", "Keep watching", "TV settings")
-private const val TV_SETTINGS = 7
+private val SECTIONS = listOf("Profiles", "Dock", "Weather", "Wallpaper", "Style", "Clock", "Keep watching", "Library", "TV settings")
+private const val LIBRARY = 7
+private const val TV_SETTINGS = 8
 
 /**
  * Settings: section list on the left, the focused section on the right. Every change saves at once.
@@ -172,6 +174,7 @@ fun SettingsScreen(
                     4 -> StyleSection(settings, dock, onUpdate, firstControl)
                     5 -> ClockSection(settings, onUpdate, firstControl)
                     6 -> KeepWatchingSection(mediaAccess, onCheckMediaAccess, firstControl, settings, dock, onUpdate, onClearHistory)
+                    LIBRARY -> LibrarySection(settings, onUpdate, onAsk, firstControl)
                     TV_SETTINGS -> TvSettingsSection(onOpenTvSettings, firstControl, homeButton, onOpenAccessibility, onCheckMediaAccess)
                 }
             }
@@ -855,6 +858,97 @@ val LocalHomeSwitch = androidx.compose.runtime.staticCompositionLocalOf<((Boolea
 
 /** Opens the TV's notification access page for Ridge; null on TVs without one (most Google TV builds). */
 val LocalNotificationAccess = androidx.compose.runtime.staticCompositionLocalOf<(() -> Unit)?> { null }
+
+// ---------------------------------------------------------------- Library
+
+@Composable
+private fun LibrarySection(
+    settings: LauncherSettings,
+    onUpdate: ((LauncherSettings) -> LauncherSettings) -> Unit,
+    onAsk: (String, String, (String) -> Unit) -> Unit,
+    firstControl: FocusRequester,
+) {
+    val accounts by app.ridge.launcher.data.Trakt.accounts.collectAsStateWithLifecycle()
+    var connecting by remember { mutableStateOf<String?>(null) }
+    // Signed in: back to the rows.
+    LaunchedEffect(accounts, connecting) { if (connecting != null && connecting in accounts) connecting = null }
+    if (!app.ridge.launcher.data.Trakt.available) {
+        Heading("Library", "Your Trakt watchlist and lists, and where to watch them.")
+        Para("This copy of Ridge was built without Trakt and TMDB keys, so the Library is off. See the README to add them.", color = Ink.Grey)
+        return
+    }
+    connecting?.let { id ->
+        ConnectPanel(id, onCancel = { connecting = null })
+        return
+    }
+    Heading("Library", "Left on the dock's first app opens it. Each profile can connect its own Trakt account.")
+    // (The country follows the weather location when one is picked; Change sets it by hand.)
+    settings.profiles.forEachIndexed { i, p ->
+        val a = accounts[p.id]
+        SettingRow {
+            Box(Modifier.size(56.px).clip(CircleShape).background(Ink.LineSoft), contentAlignment = Alignment.Center) {
+                Mono(p.name.take(1), 22, bold = true, tracking = 0)
+            }
+            Sans(p.name, 28, weight = FontWeight.Medium, modifier = Modifier.weight(1f))
+            Mono(a?.let { it.username.ifBlank { "Connected" } } ?: "Not connected", 20, color = Ink.Grey)
+            val m = if (i == 0) Modifier.focusRequester(firstControl) else Modifier
+            if (a == null) Pill("Connect", modifier = m, on = true, onClick = { connecting = p.id })
+            else Pill("Disconnect", modifier = m, onClick = {
+                kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch { app.ridge.launcher.data.Trakt.disconnect(p.id) }
+            })
+        }
+    }
+    // Sending what's watched in apps that don't tell Trakt themselves.
+    val sent by app.ridge.launcher.data.Scrobbler.sent.collectAsStateWithLifecycle()
+    val problem by app.ridge.launcher.data.Scrobbler.problem.collectAsStateWithLifecycle()
+    settings.profiles.filter { it.id in accounts }.forEach { p ->
+        val on = p.id in settings.traktScrobble
+        SettingRow {
+            Column(Modifier.weight(1f)) {
+                Sans("Send what ${p.name} watches", 28, weight = FontWeight.Medium)
+                Spacer(Modifier.height(6.px))
+                Mono("iPlayer, Disney+ and Prime Video", 16, color = Ink.Muted, tracking = 1.5)
+            }
+            Pill("On", on = on, onClick = { onUpdate { it.copy(traktScrobble = it.traktScrobble + p.id) } })
+            Pill("Off", on = !on, onClick = { onUpdate { it.copy(traktScrobble = it.traktScrobble - p.id) } })
+        }
+    }
+    problem?.let { Para(it, color = Ink.Accent); Spacer(Modifier.height(14.px)) }
+    SettingRow {
+        Sans("Country for where to watch", 28, weight = FontWeight.Medium, modifier = Modifier.weight(1f))
+        Mono(java.util.Locale("", watchCountry(settings)).displayCountry.ifBlank { watchCountry(settings) }, 20, color = Ink.Grey)
+        Pill("Change", onClick = {
+            onAsk("Country code, such as PT, GB or US", "") { code ->
+                val c = code.trim().uppercase().filter { it.isLetter() }
+                if (c.length == 2) onUpdate { it.copy(watchCountry = c) }
+            }
+        })
+    }
+    Spacer(Modifier.height(8.px))
+    if (sent.isNotEmpty()) {
+        Spacer(Modifier.height(10.px))
+        Mono("Sent to Trakt", 16, color = Ink.Muted)
+        Spacer(Modifier.height(14.px))
+        val names = settings.profiles.associate { it.id to it.name }
+        val fmt = java.time.format.DateTimeFormatter.ofPattern("EEE d MMM HH:mm")
+        sent.take(8).forEach { s ->
+            SettingRow {
+                Column(Modifier.weight(1f)) {
+                    Sans(s.label, 24, weight = FontWeight.Medium)
+                    Spacer(Modifier.height(4.px))
+                    val at = java.time.Instant.ofEpochMilli(s.at).atZone(java.time.ZoneId.systemDefault()).format(fmt)
+                    Mono("${names[s.profileId] ?: ""} · ${s.app} · $at", 15, color = Ink.Muted, tracking = 1.5)
+                }
+                if (s.undone) Mono("Undone", 18, color = Ink.Grey)
+                else Pill("Undo", onClick = {
+                    kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch { app.ridge.launcher.data.Scrobbler.undo(s) }
+                })
+            }
+        }
+    }
+    Spacer(Modifier.height(8.px))
+    Para("Ridge reads your Trakt lists, watchlist and progress, and can remove titles from the watchlist. With Send on, it marks what that profile finishes in iPlayer, Disney+ and Prime Video as watched (only clear matches; Stremio does its own). Posters and where to watch come from TMDB (JustWatch data). Nothing is sent for a profile until it connects. This product uses the TMDB API but is not endorsed or certified by TMDB.")
+}
 
 @Composable
 private fun KeepWatchingSection(

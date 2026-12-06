@@ -58,6 +58,10 @@ data class LauncherSettings(
     val clockOpacity: Int = 80,
     /** Photos wallpaper: 0 follows the time of day and the weather; 5, 15 or 30 shows any photo that's on, changing every that many minutes. */
     val photoShuffle: Int = 0,
+    /** Library: the country for where to watch (ISO code such as "PT"); null uses the TV's region. */
+    val watchCountry: String? = null,
+    /** Profiles that send what they watch in iPlayer, Disney+ and Prime Video to their Trakt (off by default). */
+    val traktScrobble: Set<String> = emptySet(),
 ) {
     val activeProfile: Profile get() = profiles.firstOrNull { it.id == activeProfileId } ?: profiles.first()
     val weatherActive: Boolean get() = showWeather && place != null
@@ -97,6 +101,8 @@ private object Keys {
     val dockFrost = androidx.datastore.preferences.core.intPreferencesKey("dock_frost")
     val clockOpacity = androidx.datastore.preferences.core.intPreferencesKey("clock_opacity")
     val photoShuffle = androidx.datastore.preferences.core.intPreferencesKey("photo_shuffle")
+    val watchCountry = stringPreferencesKey("watch_country")
+    val traktScrobble = stringPreferencesKey("trakt_scrobble")
     val dockFrosted = booleanPreferencesKey("dock_frosted")   // before frost levels: on became medium
 }
 
@@ -143,6 +149,8 @@ class SettingsRepository(private val context: Context) {
             firstRunDone = p[Keys.firstRunDone] ?: (p[Keys.profiles] != null),
             clockOpacity = p[Keys.clockOpacity] ?: defaults.clockOpacity,
             photoShuffle = p[Keys.photoShuffle] ?: defaults.photoShuffle,
+            watchCountry = p[Keys.watchCountry],
+            traktScrobble = p[Keys.traktScrobble]?.split(',')?.filter { it.isNotBlank() }?.toSet() ?: emptySet(),
             dockFrost = p[Keys.dockFrost] ?: p[Keys.dockFrosted]?.let { if (it) 2 else 0 } ?: defaults.dockFrost,
         )
     }
@@ -171,6 +179,8 @@ class SettingsRepository(private val context: Context) {
         p[Keys.dockFrost] = s.dockFrost
         p[Keys.clockOpacity] = s.clockOpacity
         p[Keys.photoShuffle] = s.photoShuffle
+        if (s.watchCountry != null) p[Keys.watchCountry] = s.watchCountry else p.remove(Keys.watchCountry)
+        p[Keys.traktScrobble] = s.traktScrobble.joinToString(",")
     }
 
     private fun encodeProfiles(list: List<Profile>): String =

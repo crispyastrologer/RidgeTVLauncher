@@ -2,6 +2,8 @@ package app.ridge.launcher
 
 import app.ridge.launcher.media.MusicMode
 import app.ridge.launcher.home.HomeWatch
+import app.ridge.launcher.data.Trakt
+import app.ridge.launcher.data.Scrobbler
 import app.ridge.launcher.setup.SelfSetup
 import app.ridge.launcher.media.NowPlaying
 import app.ridge.launcher.data.Suggestion
@@ -46,6 +48,7 @@ import kotlinx.coroutines.withContext
 @OptIn(ExperimentalCoroutinesApi::class)
 class LauncherViewModel(app: Application) : AndroidViewModel(app) {
     private val repo = SettingsRepository(app)
+    init { Trakt.init(app); Scrobbler.init(app) }
     private val history = RidgeDatabase.get(app).history()
 
     val settings: StateFlow<LauncherSettings?> =
@@ -195,7 +198,8 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
     /** A new place clears the old reading so the home never shows one town's weather under another's name. */
     fun choosePlace(place: PlaceResult) {
         _weather.value = null
-        update { it.copy(place = app.ridge.launcher.data.Place(place.shortName, place.latitude, place.longitude)) }
+        // The Library's where-to-watch follows the place's country (a country picked by hand is replaced).
+        update { it.copy(place = app.ridge.launcher.data.Place(place.shortName, place.latitude, place.longitude), watchCountry = place.countryCode ?: it.watchCountry) }
     }
 
     suspend fun searchPlaces(query: String): List<PlaceResult> = withContext(Dispatchers.IO) { OpenMeteo.search(query) }

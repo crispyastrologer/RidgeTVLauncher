@@ -200,6 +200,9 @@ fun HomeScreen(
     onOpenSettings: () -> Unit,
     allAppsOpen: Boolean,
     onOpenAllApps: () -> Unit,
+    /** Opens the Trakt library (Left on the first dock app); null when this build has no Trakt keys. */
+    onOpenLibrary: (() -> Unit)? = null,
+    libraryOpen: Boolean = false,
     onRemoveCard: (packageName: String, title: String) -> Unit,
 ) {
     // Which dock app is selected. Read only inside the hint and the shelf, so moving along the dock
@@ -240,9 +243,9 @@ fun HomeScreen(
         lifecycle.addObserver(obs)
         onDispose { lifecycle.removeObserver(obs) }
     }
-    LaunchedEffect(keyTick, resetKey, shelf, allAppsOpen) {
+    LaunchedEffect(keyTick, resetKey, shelf, allAppsOpen, libraryOpen) {
         idle = false
-        if (shelf || allAppsOpen) return@LaunchedEffect
+        if (shelf || allAppsOpen || libraryOpen) return@LaunchedEffect
         delay(IDLE_MS)
         idle = true
     }
@@ -283,6 +286,12 @@ fun HomeScreen(
     LaunchedEffect(allAppsOpen) {
         if (allAppsOpen) allAppsWasOpen = true
         else if (allAppsWasOpen && appRequesters.isNotEmpty()) { withFrameNanos { }; runCatching { appRequesters.last().requestFocus() } }
+    }
+    // Coming back from the Library: focus returns to the first app, where Left opened it.
+    var libraryWasOpen by remember { mutableStateOf(false) }
+    LaunchedEffect(libraryOpen) {
+        if (libraryOpen) libraryWasOpen = true
+        else if (libraryWasOpen && appRequesters.isNotEmpty()) { withFrameNanos { }; runCatching { appRequesters.first().requestFocus() } }
     }
     // The shelf's cards are only built while it is showing; give them a frame, then focus the first.
     LaunchedEffect(shelf) {
@@ -478,10 +487,11 @@ fun HomeScreen(
                                 onClick = { onLaunch(app.packageName) },
                                 onDown = { shelf = true },
                                 onRight = if (i == dock.lastIndex) onOpenAllApps else null,
+                                onLeft = if (i == 0) onOpenLibrary else null,
                             )
                         }
                     }
-                    DockHint(selected, dock, shelf)
+                    DockHint(selected, dock, shelf, onOpenLibrary != null)
                 }
             }
             // Keep watching pictures load in the background now, so the cards show them at once.
@@ -660,6 +670,7 @@ private fun DockApp(
     onClick: () -> Unit,
     onDown: () -> Unit,
     onRight: (() -> Unit)? = null,
+    onLeft: (() -> Unit)? = null,
 ) {
     val source = remember { MutableInteractionSource() }
     val focused by source.collectIsFocusedAsState()
@@ -686,6 +697,7 @@ private fun DockApp(
                         e.type != KeyEventType.KeyDown -> false
                         e.key == Key.DirectionDown -> { onDown(); true }
                         e.key == Key.DirectionRight && onRight != null -> { onRight(); true }
+                        e.key == Key.DirectionLeft && onLeft != null -> { onLeft(); true }
                         else -> false
                     }
                 }
@@ -1018,10 +1030,14 @@ class ShelfCard(
 
 /** The hint under the dock. Reads the selection itself, so a dock move only redraws this line. */
 @Composable
-private fun DockHint(selected: State<String?>, dock: List<LaunchableApp>, shelf: Boolean) {
+private fun DockHint(selected: State<String?>, dock: List<LaunchableApp>, shelf: Boolean, library: Boolean) {
     val app = dock.firstOrNull { it.packageName == selected.value }
-    // On the last app, Right opens every installed app; say so there.
-    val more = if (app != null && app == dock.lastOrNull()) " · Right for all apps" else ""
+    // On the last app, Right opens every installed app; on the first, Left opens the Library. Say so there.
+    val more = when {
+        app != null && app == dock.lastOrNull() -> " · Right for all apps"
+        library && app != null && app == dock.firstOrNull() -> " · Left for library"
+        else -> ""
+    }
     Hint(up = shelf, text = if (shelf) "Back to home" else "${shelfWord(app)} · ${app?.label ?: "all apps"}$more")
 }
 
@@ -1153,7 +1169,7 @@ private fun ShelfArea(
  * pictures are sampled down while decoding, not after), kept in memory, and a picture from the web is also
  * kept on disk at card size, so after a restart it's there without the network.
  */
-private object CardArt {
+internal object CardArt {
     private const val WIDTH = 640
     private val cache = object : android.util.LruCache<String, ImageBitmap>(64 * 1024 * 1024) {
         override fun sizeOf(key: String, value: ImageBitmap) = value.width * value.height * 4
