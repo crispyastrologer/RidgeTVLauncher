@@ -69,7 +69,8 @@ data class LauncherSettings(
     companion object {
         const val DEFAULT_PROFILE_ID = "home"
         const val MAX_PROFILES = 5
-        const val MAX_DOCK = 7
+        /** Ten fit across the home screen (about 1590 of 1920 px) and the Settings row at full size. */
+        const val MAX_DOCK = 10
         const val MAX_NAME = 12
     }
 }

@@ -7,7 +7,7 @@ A calm home screen for Google TV and Android TV. A big clock tucked behind a lan
 ## What it does
 - **A dot-matrix clock**, big and quiet, tucked behind the scenery: in photos the trees, hills and rooftops sit in front of its digits. Bold, thin and monospaced faces are there too.
 - **Wallpapers that follow the weather.** Four drawn scenes (Mountains, Dunes, Skyline, Sea), 89 photos that change with the time of day and the weather, or a plain colour. Rain, snow, mist, clouds, stars and a moon at night, from the live forecast.
-- **A dock of up to seven apps.** Choose them in Settings. Press Right past the last app for every app on the TV.
+- **A dock of up to ten apps.** Choose them in Settings. Press Right past the last app for every app on the TV.
 - **Suggestions from your apps.** Select an app on the dock and press Down: after what you were watching, the app's own suggestions and continue-watching rows (from the rows apps post to Android TV; Netflix shares part-watched shows this way).
 - **Keep watching.** Press Down from the dock: what you were watching, newest first, with a picture and how much is left. Select an app first to see only that app. When you finish an episode, an "Up next" card for the next one appears.
 - **Library (Trakt).** Press Left on the first dock app: your Trakt watchlist, Up next and lists as posters. OK on one shows which of your apps carry it in your country; Stremio opens the exact film or episode. Each profile connects its own Trakt account with a code at trakt.tv/activate, and can switch on sending what it watches in BBC iPlayer, Disney+ and Prime Video to Trakt (Settings › Library; only confident matches are sent, and each can be undone).
