@@ -127,6 +127,9 @@ if ($services -notmatch [regex]::Escape($HomeWatch)) {
 }
 Tv shell settings put secure accessibility_enabled 1 | Out-Null
 Tv shell cmd role add-role-holder android.app.role.HOME $Package | Out-Null   # not every TV allows this; Ridge Home button covers it
+# Google TV's own home handles the remote's favourites button (the Google Home panel, an app). Once it isn't the
+# home screen Android blocks it from opening anything; this lets it open screens from the background again.
+Tv shell appops set com.google.android.apps.tv.launcherx SYSTEM_ALERT_WINDOW allow 2>$null | Out-Null
 Tv shell am start -n "$Package/.HomeActivity" | Out-Null
 
 & $adb disconnect $serial | Out-Null

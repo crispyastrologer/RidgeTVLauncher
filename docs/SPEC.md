@@ -175,6 +175,8 @@ adb shell cmd role add-role-holder android.app.role.HOME app.ridge.launcher
 
 Settings › TV settings › Restart the TV opens the TV's own power menu (Power off, Restart) through `HomeWatch` (`GLOBAL_ACTION_POWER_DIALOG`): only system apps may restart the TV (`REBOOT`, and TV Settings' reboot receiver and confirm page are closed to other apps), and no Settings page that apps may open has Restart on it. Checked on the Streamer, 6 December. With the helper off the button opens the TV's settings instead.
 
+**The remote's favourites button.** Google TV's own home (`launcherx`, its coreservices process) handles the favourites button: the Google Home panel (`OPEN_SMART_HOME` into `dreamx`) or an app. Once Ridge holds the Home role, Android 14 blocks those starts as background activity launches (`BAL_BLOCK` in the log), so the button does nothing. Allowing launcherx `SYSTEM_ALERT_WINDOW` (`appops set com.google.android.apps.tv.launcherx SYSTEM_ALERT_WINDOW allow`) exempts it again; Ridge Setup does this, `tools/tv.ps1` records and restores it. Checked on the Streamer, 6 December: the Google Home panel opens.
+
 Only one launcher's watch should be on at a time (setting the line above replaces any other). `tools/tv.ps1 restore` puts back whatever the snapshot recorded. Google's home stays installed and enabled: never disable it, the TV needs it to start. Checked on a Google TV Streamer (Android 14), 30 November 2026: Home from Stremio and YouTube lands on Ridge in under a second.
 
 ## Open questions

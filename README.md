@@ -53,6 +53,11 @@ You can switch Wireless debugging off again afterwards. To update Ridge later, r
    adb shell pm grant app.ridge.launcher android.permission.READ_TV_LISTINGS
    ```
    The second line lets Ridge show what apps suggest and their own continue-watching rows (Ridge Setup does both).
+5. **The remote's favourites button** (the Google Home panel, or an app you chose) stops working once Ridge is the home screen: Android blocks Google TV's own home, which handles that button, from opening anything in the background. Ridge Setup fixes it; by hand:
+   ```
+   adb shell appops set com.google.android.apps.tv.launcherx SYSTEM_ALERT_WINDOW allow
+   ```
+   This lets Google TV's home open screens again, as it could while it was the home screen. To undo it, put `default` in place of `allow`.
 
 ### Updating
 Run Ridge Setup again, or download the new version with Downloader and install it over the old one. Your settings and history stay. (Copies of Ridge built from source before version 1.0.0 were signed differently: those need uninstalling first, and Ridge Setup offers to do that.)

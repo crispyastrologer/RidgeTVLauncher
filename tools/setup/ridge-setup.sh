@@ -117,6 +117,9 @@ case ":$SERVICES:" in
 esac
 tv shell settings put secure accessibility_enabled 1 >/dev/null
 tv shell cmd role add-role-holder android.app.role.HOME "$PACKAGE" >/dev/null   # not every TV allows this; Ridge Home button covers it
+# Google TV's own home handles the remote's favourites button (the Google Home panel, an app). Once it isn't the
+# home screen Android blocks it from opening anything; this lets it open screens from the background again.
+tv shell appops set com.google.android.apps.tv.launcherx SYSTEM_ALERT_WINDOW allow >/dev/null 2>&1 || true
 tv shell am start -n "$PACKAGE/.HomeActivity" >/dev/null
 
 "$ADB" disconnect "$SERIAL" >/dev/null 2>&1

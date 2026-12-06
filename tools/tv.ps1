@@ -77,6 +77,8 @@ function Get-TvState {
         notificationListeners = Invoke-Shell 'settings get secure enabled_notification_listeners'
         disabledPackages      = @(Get-Lines (Invoke-Shell 'pm list packages -d') | ForEach-Object { $_ -replace '^package:', '' })
         ridgeInstalled        = [bool]($packages -contains $Pkg)
+        # Ridge Setup lets Google TV's home open screens from the background (the favourites button).
+        launcherxOverlay      = ((Invoke-Shell 'appops get com.google.android.apps.tv.launcherx SYSTEM_ALERT_WINDOW' -AllowFail) -replace '^SYSTEM_ALERT_WINDOW:\s*([a-z_]+).*$', '$1').Trim()
     }
 }
 
@@ -94,6 +96,7 @@ function Show-State($State, [string]$Title) {
     Write-Host "  Accessibility services: $($State.accessibilityServices)"
     Write-Host "  Notification access:    $($State.notificationListeners)"
     Write-Host "  Disabled apps:          $(@($State.disabledPackages).Count)"
+    Write-Host "  Google home overlay:    $(if ($State.launcherxOverlay) { $State.launcherxOverlay } else { 'not recorded' })"
     Write-Host "  Ridge:                 $(if ($State.ridgeInstalled) { 'installed' } else { 'not installed' })"
 }
 
@@ -180,6 +183,11 @@ switch ($Command) {
                 $plan.Add("Set $($k.Key) back to: $w")
                 $actions.Add([scriptblock]::Create("Set-SecureSetting '$($k.Key)' '$w'"))
             }
+        }
+        $wantOverlay = if ($want.launcherxOverlay) { [string]$want.launcherxOverlay } else { 'default' }   # older snapshots: as Google ships it
+        if ($now.launcherxOverlay -and $now.launcherxOverlay -ne $wantOverlay) {
+            $plan.Add("Set Google TV home's background screens (overlay) back to: $wantOverlay")
+            $actions.Add([scriptblock]::Create("Invoke-Shell 'appops set com.google.android.apps.tv.launcherx SYSTEM_ALERT_WINDOW $wantOverlay' -AllowFail | Out-Null"))
         }
         $wantHome = @($want.homeRoleHolders) | Select-Object -First 1
         if ($wantHome -and (@($now.homeRoleHolders) -join ',') -ne (@($want.homeRoleHolders) -join ',')) {
