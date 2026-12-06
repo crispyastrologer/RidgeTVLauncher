@@ -178,6 +178,16 @@ class MediaListener : NotificationListenerService() {
             }
             val art = (if (anonymousMusic) null else saved)
                 ?: (if (stalePicture) null else saveArt(pkg, title, bitmap, artUri)) ?: existing?.artPath
+            // At the end of an episode some apps (Disney+) report the same episode again at 0:00. Without
+            // this the nearly finished episode went back to "from the start", so no Up next came (6 December).
+            // From 80% (where Trakt counts it watched) a jump back to the start keeps it finished; playing on
+            // past the first 5% (watching again) records as usual.
+            val length = if (duration > 0) duration else existing?.durationMs ?: 0L
+            val nearStart = position < length / 20
+            val endReset = existing != null && !anonymousMusic && existing.progress >= 0.8f && nearStart &&
+                sameEpisode(existing.subtitle, subtitle)
+            if (endReset) Log.i(TAG, "$pkg went back to the start at the end: kept as finished")
+            val keptDuration = if (endReset) maxOf(existing!!.durationMs, duration) else duration
             dao.upsert(
                 HistoryItem(
                     profileId = profile,
@@ -185,12 +195,22 @@ class MediaListener : NotificationListenerService() {
                     title = title,
                     subtitle = subtitle,
                     artPath = art,
-                    positionMs = position.coerceIn(0, if (duration > 0) duration else Long.MAX_VALUE),
-                    durationMs = duration,
+                    positionMs = if (endReset) keptDuration else position.coerceIn(0, if (duration > 0) duration else Long.MAX_VALUE),
+                    durationMs = keptDuration,
                     updatedAt = System.currentTimeMillis(),
                 ),
             )
         }
+    }
+
+    /**
+     * Two subtitles for the same episode, allowing for one carrying more: "About a Girl" and
+     * "S1:E3 About a Girl" (Disney+ sends both). Both empty (films) counts as the same.
+     */
+    private fun sameEpisode(a: String?, b: String?): Boolean {
+        fun key(s: String?) = s.orEmpty().lowercase().filter { it.isLetterOrDigit() }
+        val x = key(a); val y = key(b)
+        return x == y || x.length >= 4 && y.length >= 4 && (x.endsWith(y) || y.endsWith(x))
     }
 
     /** Per app: the last title recorded and its picture's fingerprint. */

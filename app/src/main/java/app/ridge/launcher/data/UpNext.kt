@@ -69,9 +69,13 @@ object UpNext {
         if (!episode) return null
         val key = "${item.profileId}|${item.packageName}|${item.title}|${item.subtitle.orEmpty()}"
         fromTrakt[key]?.let { (at, r) -> if (System.currentTimeMillis() - at < TRAKT_MS) return r }
+        val seen = SE.find(item.subtitle.orEmpty())
         val r = Trakt.nextEpisode(item.profileId, bare ?: item.title).mapCatching { n ->
+            // Trakt has the whole show watched (a rewatch, say) but Ridge just saw an episode finish:
+            // what Ridge saw wins, and TVmaze names the episode after it.
+            if (n == null && seen != null) error("Trakt has nothing left, a rewatch")
             n ?: return@mapCatching null
-            SE.find(item.subtitle.orEmpty())?.let { m ->
+            seen?.let { m ->
                 val s = m.groupValues[1].toInt(); val e = m.groupValues[2].toInt()
                 if (n.season < s || n.season == s && n.number <= e) error("Trakt is behind")
             }

@@ -29,8 +29,12 @@ data class HistoryItem(
     val updatedAt: Long,
 ) {
     val progress: Float get() = if (durationMs > 0) (positionMs.toFloat() / durationMs).coerceIn(0f, 1f) else 0f
-    /** Nearly done counts as finished and drops off the shelf. */
-    val finished: Boolean get() = durationMs > 0 && progress >= 0.95f
+    /**
+     * Nearly done counts as finished and drops off the shelf (an Up next card follows for an episode).
+     * 90%, as for Trakt: people stop when the credits start, 3 minutes before the end of a 44-minute
+     * episode is 93%, which 95% missed (The Orville on Disney+, 6 December).
+     */
+    val finished: Boolean get() = durationMs > 0 && progress >= 0.9f
     /**
      * When Ridge last opened the app, not a show. Apps that publish no media session (Channel 4, ITVX)
      * get a plain "opened" card from this, which opens the app at its own continue-watching row.
