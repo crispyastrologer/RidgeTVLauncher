@@ -12,7 +12,6 @@ import androidx.compose.runtime.setValue
 import app.ridge.launcher.data.Condition
 import app.ridge.launcher.data.Sky
 import app.ridge.launcher.ui.RidgeApp
-import app.ridge.launcher.ui.Scenes
 
 /** The home screen. Registered for MAIN with HOME, DEFAULT and LEANBACK_LAUNCHER. */
 class HomeActivity : ComponentActivity() {
@@ -24,8 +23,6 @@ class HomeActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         readPreview(intent)
-        // Parsing the scene art takes a moment; the home screen draws the wallpaper as soon as it's ready.
-        Thread { Scenes.load(applicationContext) }.start()
         setContent { RidgeApp(vm, homePresses, previewSky, debugStyle) }
         // Apps installed or removed while Ridge is on screen (over ADB, or from a phone) show up straight away.
         val filter = android.content.IntentFilter().apply {

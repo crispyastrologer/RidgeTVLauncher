@@ -30,6 +30,8 @@ data class LauncherSettings(
     val fahrenheit: Boolean = false,
     val showWeather: Boolean = true,
     val weatherEffects: Boolean = true,
+    /** The scenes' gentle movement (stars, glints, lamps, birds). */
+    val sceneMotion: Boolean = true,
     /** Focus rings, the sun, the location dot, progress bars and badges. ARGB. */
     val accent: Long = 0xFFFF3B1F,
     /** "dot", "sans", "thin" or "mono". */
@@ -87,6 +89,7 @@ private object Keys {
     val fahrenheit = booleanPreferencesKey("fahrenheit")
     val showWeather = booleanPreferencesKey("show_weather")
     val weatherEffects = booleanPreferencesKey("weather_effects")
+    val sceneMotion = booleanPreferencesKey("scene_motion")
     val lastWeather = stringPreferencesKey("last_weather")
     val accent = androidx.datastore.preferences.core.longPreferencesKey("accent")
     val clockFont = stringPreferencesKey("clock_font")
@@ -135,6 +138,7 @@ class SettingsRepository(private val context: Context) {
             fahrenheit = p[Keys.fahrenheit] ?: defaults.fahrenheit,
             showWeather = p[Keys.showWeather] ?: defaults.showWeather,
             weatherEffects = p[Keys.weatherEffects] ?: defaults.weatherEffects,
+            sceneMotion = p[Keys.sceneMotion] ?: defaults.sceneMotion,
             accent = p[Keys.accent] ?: defaults.accent,
             clockFont = p[Keys.clockFont] ?: defaults.clockFont,
             iconStyle = p[Keys.iconStyle] ?: defaults.iconStyle,
@@ -166,6 +170,7 @@ class SettingsRepository(private val context: Context) {
         p[Keys.fahrenheit] = s.fahrenheit
         p[Keys.showWeather] = s.showWeather
         p[Keys.weatherEffects] = s.weatherEffects
+        p[Keys.sceneMotion] = s.sceneMotion
         p[Keys.accent] = s.accent
         p[Keys.clockFont] = s.clockFont
         p[Keys.iconStyle] = s.iconStyle

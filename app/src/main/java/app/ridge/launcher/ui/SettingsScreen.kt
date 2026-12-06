@@ -472,13 +472,22 @@ private fun WallpaperSection(
     onBackDone: () -> Unit,
 ) {
     val context = LocalContext.current
-    Heading("Wallpaper", "Scenes are drawn in layers so the clock sits behind the landscape. Photos follow the time of day and the weather, or shuffle. Solids are plain colours.")
+    Heading("Wallpaper", "Scenes are drawn places that change with the time of day. Photos follow the time of day and the weather, or shuffle. Solids are plain colours.")
+    // The scenes as they look right now.
+    val slot = remember { Photos.slot(java.time.LocalDateTime.now(), null, null) }
     Row(Modifier.focusRestorer().focusGroup(), horizontalArrangement = Arrangement.spacedBy(20.px)) {
         Scenes.all.forEachIndexed { i, scene ->
-            SceneThumb(scene, on = settings.wallpaper == scene.id, modifier = if (i == 0) Modifier.focusRequester(first) else Modifier, onClick = { onUpdate { it.copy(wallpaper = scene.id) } })
+            PictureThumb(
+                asset = scene.asset(slot),
+                label = scene.label,
+                on = settings.wallpaper == scene.id,
+                modifier = if (i == 0) Modifier.focusRequester(first) else Modifier,
+                onClick = { onUpdate { it.copy(wallpaper = scene.id) } },
+            )
         }
-        PhotosThumb(
+        PictureThumb(
             asset = photo?.asset ?: "photos/day-clear-2.jpg",
+            label = "Photos",
             on = settings.wallpaper == Photos.WALLPAPER_ID,
             onClick = { onUpdate { it.copy(wallpaper = Photos.WALLPAPER_ID) } },
         )
@@ -504,7 +513,16 @@ private fun WallpaperSection(
         Pill("On", on = settings.weatherEffects, onClick = { onUpdate { it.copy(weatherEffects = true) } })
         Pill("Off", on = !settings.weatherEffects, onClick = { onUpdate { it.copy(weatherEffects = false) } })
     }
-    Para("Rain, snow, fog, sun rays and stars follow the weather where you live. On Photos, rain, snow and mist fall over the picture.", size = 15)
+    Para("Rain, snow, mist and lightning follow the weather where you live, falling over the scene or photo.", size = 15)
+    if (Scenes.all.any { it.id == settings.wallpaper }) {
+        Spacer(Modifier.height(32.px))
+        SettingRow(Modifier.focusRestorer().focusGroup()) {
+            Sans("Scene movement", 28, Modifier.weight(1f), weight = FontWeight.Medium)
+            Pill("On", on = settings.sceneMotion, onClick = { onUpdate { it.copy(sceneMotion = true) } })
+            Pill("Off", on = !settings.sceneMotion, onClick = { onUpdate { it.copy(sceneMotion = false) } })
+        }
+        Para("Stars twinkle, light shimmers on the water, lamps glow and now and then birds fly by. Off keeps the scene still and the TV's processor idle.", size = 15)
+    }
     if (settings.wallpaper != Photos.WALLPAPER_ID) return
     Spacer(Modifier.height(32.px))
     SettingRow(Modifier.focusRestorer().focusGroup()) {
@@ -666,36 +684,9 @@ private fun SolidThumb(color: Color, label: String, on: Boolean, onClick: () -> 
     }
 }
 
+/** A wallpaper choice shown as its picture: a scene, or the photo on screen now. */
 @Composable
-private fun SceneThumb(scene: Scene, on: Boolean, modifier: Modifier, onClick: () -> Unit) {
-    val source = remember { MutableInteractionSource() }
-    val focused by source.collectIsFocusedAsState()
-    val shape = RoundedCornerShape(16.px)
-    Column(
-        modifier.width(216.px).clickable(interactionSource = source, indication = null, onClick = onClick),
-        verticalArrangement = Arrangement.spacedBy(14.px),
-    ) {
-        Box(
-            Modifier
-                .fillMaxWidth()
-                .height(122.px)
-                .clip(shape)
-                .border(
-                    width = if (focused) 4.px else 2.px,
-                    color = when { focused -> Ink.Accent; on -> Ink.Paper; else -> Color.Transparent },
-                    shape = shape,
-                ),
-        ) {
-            CompositionLocalProvider(LocalUnit provides LocalUnit.current * 216f / 1920f) {
-                Wallpaper(scene, Modifier.fillMaxSize()) { BigClock("09:03") }
-            }
-        }
-        Mono(scene.label + if (on) " · In use" else "", 15, color = if (on) Ink.Paper else Ink.Grey, tracking = 1.5)
-    }
-}
-
-@Composable
-private fun PhotosThumb(asset: String, on: Boolean, onClick: () -> Unit) {
+private fun PictureThumb(asset: String, label: String, on: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val source = remember { MutableInteractionSource() }
     val focused by source.collectIsFocusedAsState()
@@ -704,7 +695,7 @@ private fun PhotosThumb(asset: String, on: Boolean, onClick: () -> Unit) {
     }
     val shape = RoundedCornerShape(16.px)
     Column(
-        Modifier.width(216.px).clickable(interactionSource = source, indication = null, onClick = onClick),
+        modifier.width(216.px).clickable(interactionSource = source, indication = null, onClick = onClick),
         verticalArrangement = Arrangement.spacedBy(14.px),
     ) {
         Box(
@@ -721,7 +712,7 @@ private fun PhotosThumb(asset: String, on: Boolean, onClick: () -> Unit) {
         ) {
             image?.let { Image(it, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
         }
-        Mono("Photos" + if (on) " · In use" else "", 15, color = if (on) Ink.Paper else Ink.Grey, tracking = 1.5)
+        Mono(label + if (on) " · In use" else "", 15, color = if (on) Ink.Paper else Ink.Grey, tracking = 1.5)
     }
 }
 
@@ -1269,7 +1260,7 @@ private fun StyleSection(
 
     SettingRow(Modifier.focusRestorer().focusGroup()) {
         Sans("Clock behind scenery", 28, Modifier.weight(1f), weight = FontWeight.Medium)
-        Mono("Photos with a skyline", 20, color = Ink.Grey)
+        Mono("Mountains and photos with a skyline", 20, color = Ink.Grey)
         Spacer(Modifier.width(16.px))
         Pill("On", on = settings.clockBehind, onClick = { onUpdate { it.copy(clockBehind = true) } })
         Pill("Off", on = !settings.clockBehind, onClick = { onUpdate { it.copy(clockBehind = false) } })

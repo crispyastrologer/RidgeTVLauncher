@@ -6,6 +6,7 @@ import androidx.activity.compose.BackHandler
 import android.graphics.BitmapFactory
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.ImageBitmap
@@ -313,15 +314,13 @@ fun HomeScreen(
     var frame by remember { mutableLongStateOf(0L) }
     val stillOnly = rememberAnimationsOff()
     val solid = Solids.byId(settings.wallpaper)
-    // Photos and solids have no drawn sky, so only weather in the air plays on them.
-    val photoMode = photo != null || solid != null
-    LaunchedEffect(condition, animate, photoMode) {
+    // Every wallpaper shows its own sky (a picture, or a plain colour), so only weather in the air plays on it.
+    LaunchedEffect(condition, animate) {
         if (condition == null) { frame = -1L; return@LaunchedEffect }
         if (fx.condition != condition) fx.reset(condition)
-        // Draw once and stop when nothing visible moves (a photo has no sky layer), so an idle home
-        // screen stops redrawing 60 times a second.
-        val moves = fx.airMoves || (!photoMode && fx.skyMoves)
-        if (!animate || stillOnly || !moves) { fx.step(0f); frame++; return@LaunchedEffect }
+        // Draw once and stop when nothing visible moves (clear skies), so an idle home screen stops
+        // redrawing 60 times a second.
+        if (!animate || stillOnly || !fx.airMoves) { fx.step(0f); frame++; return@LaunchedEffect }
         var last = 0L
         while (true) {
             withFrameNanos { t ->
@@ -332,12 +331,22 @@ fun HomeScreen(
             }
         }
     }
-    val (sunColorTarget, sunAlphaTarget) = WeatherFx.sunLook(condition)
-    val sunColor by animateColorAsState(sunColorTarget, tween(1200), label = "sunColor")
-    val sunAlpha by animateFloatAsState(sunAlphaTarget, tween(1200), label = "sunAlpha")
-    val scene = Scenes.byId(settings.wallpaper)
-    val night by animateFloatAsState(if (condition?.night == true) 1f else 0f, tween(1500), label = "night")
-    LaunchedEffect(settings.wallpaper, photo?.asset, condition, settings.dockFrost, night > .5f) {
+    val scene = if (photo == null && solid == null) Scenes.byId(settings.wallpaper) else null
+    val slot = daySlot(settings, weather, previewSky, now)
+    // The scenes' gentle movement (stars, glints, lamps, birds), in seconds; it holds still when Scene movement
+    // or the TV's animations are off, or the home screen isn't showing.
+    var sceneTime by remember { mutableFloatStateOf(0f) }
+    LaunchedEffect(scene != null, animate, stillOnly, settings.sceneMotion) {
+        if (scene == null || !animate || stillOnly || !settings.sceneMotion) return@LaunchedEffect
+        val start = withFrameNanos { it } - (sceneTime * 1e9f).toLong()
+        // 20 updates a second: the movement is slow enough to look the same, and each update redraws the
+        // whole screen, so this keeps the processor mostly idle.
+        while (true) {
+            withFrameNanos { sceneTime = (it - start) / 1e9f }
+            delay(40)
+        }
+    }
+    LaunchedEffect(settings.wallpaper, photo?.asset, slot, condition, settings.dockFrost) {
         if (settings.dockFrost == 0) { backdrop = null; return@LaunchedEffect }
         while (true) {
             delay(1600)   // after cross-fades settle
@@ -413,17 +422,20 @@ fun HomeScreen(
                         BigClock(formatTime(now, settings.clock24), font = settings.clockFont, opacity = settings.clockOpacity)
                     }
                 } else {
-                    SideEffect { clockBottom = 520 }
-                    Wallpaper(
-                        scene = scene,
+                    // A drawn scene: its picture for the time of day, with weather in the air on top.
+                    val context = LocalContext.current
+                    val behind = settings.clockBehind
+                    val look by produceState<PhotoLook?>(null, scene.id, slot, behind) {
+                        value = withContext(Dispatchers.IO) { Scenes.look(context, scene, slot, behind) }
+                    }
+                    SideEffect { clockBottom = look?.let { it.clockTop + it.clockSize + 30 } ?: 520 }
+                    PhotoWallpaper(
+                        look = look,
                         modifier = Modifier.fillMaxSize(),
-                        sunColor = sunColor,
-                        sunAlpha = sunAlpha,
-                        night = night,
-                        skyFx = if (condition != null) ({ frame; fx.drawSky(this, scene.sun) }) else null,
                         airFx = if (condition != null) ({ frame; fx.drawAir(this) }) else null,
-                    ) {
-                        BigClock(formatTime(now, settings.clock24), font = settings.clockFont, opacity = settings.clockOpacity)
+                        time = { sceneTime },
+                    ) { clockTop, clockSize ->
+                        BigClock(formatTime(now, settings.clock24), shadow = true, top = clockTop, size = clockSize, font = settings.clockFont, opacity = settings.clockOpacity)
                     }
                 }
                 }
@@ -538,6 +550,13 @@ fun weatherLine(w: WeatherReading, fahrenheit: Boolean): String {
     return "${d(w.temperature)}° ${Wmo.describe(w.code)} · H ${d(w.high)}° L ${d(w.low)}°"
 }
 
+/** Dawn, day, sunset or night, from the real sunrise and sunset where the weather is set; a night preview counts as night. */
+fun daySlot(settings: LauncherSettings, weather: WeatherReading?, previewSky: Condition?, now: LocalDateTime): DaySlot {
+    if (previewSky?.night == true) return DaySlot.Night
+    val reading = weather?.takeIf { settings.weatherActive }
+    return Photos.slot(now, reading?.sunriseTime, reading?.sunsetTime)
+}
+
 /** The photo for right now when the wallpaper is set to Photos, otherwise null. */
 @Composable
 fun rememberCurrentPhoto(settings: LauncherSettings, weather: WeatherReading?, previewSky: Condition?, now: LocalDateTime): Photo? {
@@ -546,7 +565,7 @@ fun rememberCurrentPhoto(settings: LauncherSettings, weather: WeatherReading?, p
     if (settings.wallpaper != Photos.WALLPAPER_ID) return null
     val reading = weather?.takeIf { settings.weatherActive }
     val sky = previewSky?.sky ?: reading?.let { Wmo.condition(it.code, it.isDay).sky }
-    val slot = if (previewSky?.night == true) DaySlot.Night else Photos.slot(now, reading?.sunriseTime, reading?.sunsetTime)
+    val slot = daySlot(settings, weather, previewSky, now)
     // A photo chosen in the gallery stays on screen.
     all.firstOrNull { it.key == settings.pinnedPhoto }?.let { return it }
     // Photos the household hid don't come up (unless every photo is hidden).
