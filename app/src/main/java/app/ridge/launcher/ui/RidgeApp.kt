@@ -121,11 +121,13 @@ fun RidgeApp(vm: LauncherViewModel, homePresses: Int, previewSky: Condition?, de
                 onOpenLibrary = if (Trakt.available) ({ showLibrary = true }) else null,
                 libraryOpen = showLibrary,
                 onRemoveCard = vm::removeCard,
+                onAppInfo = vm::openAppInfo,
             )
             if (showAllApps) {
                 AllAppsScreen(
                     apps = apps,
                     onLaunch = { pkg -> showAllApps = false; vm.launch(pkg) },
+                    onAppInfo = vm::openAppInfo,
                     onClose = { showAllApps = false },
                 )
             }

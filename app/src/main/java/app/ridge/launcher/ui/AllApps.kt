@@ -41,10 +41,10 @@ private const val COLUMNS = 7
 
 /**
  * Every installed app, for the ones that aren't on the dock. Opened by pressing Right on the dock's last
- * app; OK opens an app, Back returns to the dock.
+ * app; OK opens an app, holding OK opens its App info (Force stop, Uninstall), Back returns to the dock.
  */
 @Composable
-fun AllAppsScreen(apps: List<LaunchableApp>, onLaunch: (String) -> Unit, onClose: () -> Unit) {
+fun AllAppsScreen(apps: List<LaunchableApp>, onLaunch: (String) -> Unit, onAppInfo: (String) -> Unit, onClose: () -> Unit) {
     val first = remember { FocusRequester() }
     BackHandler { onClose() }
     LaunchedEffect(Unit) { withFrameNanos { }; runCatching { first.requestFocus() } }
@@ -53,7 +53,7 @@ fun AllAppsScreen(apps: List<LaunchableApp>, onLaunch: (String) -> Unit, onClose
         Column(Modifier.fillMaxSize().padding(start = 120.px, end = 120.px, top = 90.px)) {
             Sans("All apps", 52)
             Spacer(Modifier.height(12.px))
-            Mono("${apps.size} apps · OK to open · Back to home", 17, color = Ink.Muted, tracking = 1.5)
+            Mono("${apps.size} apps · OK to open · Hold OK for app info · Back to home", 17, color = Ink.Muted, tracking = 1.5)
             Spacer(Modifier.height(36.px))
             LazyVerticalGrid(
                 columns = GridCells.Fixed(COLUMNS),
@@ -67,6 +67,7 @@ fun AllAppsScreen(apps: List<LaunchableApp>, onLaunch: (String) -> Unit, onClose
                         app,
                         if (i == 0) Modifier.focusRequester(first) else Modifier,
                         onClick = { onLaunch(app.packageName) },
+                        onHold = { onAppInfo(app.packageName) },
                     )
                 }
             }
@@ -75,13 +76,14 @@ fun AllAppsScreen(apps: List<LaunchableApp>, onLaunch: (String) -> Unit, onClose
 }
 
 @Composable
-private fun AppCell(app: LaunchableApp, modifier: Modifier, onClick: () -> Unit) {
+private fun AppCell(app: LaunchableApp, modifier: Modifier, onClick: () -> Unit, onHold: () -> Unit) {
     val source = remember { MutableInteractionSource() }
     val focused by source.collectIsFocusedAsState()
     val scale by animateFloatAsState(if (focused) 1.1f else 1f, tween(160), label = "appScale")
     Column(
         modifier
             .fillMaxWidth()
+            .onLongOk(onHold)
             .clickable(interactionSource = source, indication = null, onClick = onClick),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(16.px),

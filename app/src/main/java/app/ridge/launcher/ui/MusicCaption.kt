@@ -115,6 +115,8 @@ fun Modifier.onLongOk(action: () -> Unit): Modifier = composed {
         if (!ok) return@onPreviewKeyEvent false
         when (e.type) {
             KeyEventType.KeyDown -> {
+                // A hold that opened something taking focus never sees its release here: a fresh press starts over.
+                if (e.nativeKeyEvent.repeatCount == 0) fired = false
                 if (!fired && e.nativeKeyEvent.isLongPress) { fired = true; action() }
                 fired || e.nativeKeyEvent.repeatCount > 0
             }

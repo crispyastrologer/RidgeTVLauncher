@@ -204,6 +204,8 @@ fun HomeScreen(
     onOpenLibrary: (() -> Unit)? = null,
     libraryOpen: Boolean = false,
     onRemoveCard: (packageName: String, title: String) -> Unit,
+    /** Hold OK on a dock app: Android's App info page (Force stop, Uninstall). */
+    onAppInfo: (String) -> Unit = {},
 ) {
     // Which dock app is selected. Read only inside the hint and the shelf, so moving along the dock
     // recomposes those two small pieces, never the whole home screen (which used to rebuild the dock).
@@ -488,6 +490,7 @@ fun HomeScreen(
                                 onDown = { shelf = true },
                                 onRight = if (i == dock.lastIndex) onOpenAllApps else null,
                                 onLeft = if (i == 0) onOpenLibrary else null,
+                                onHold = { onAppInfo(app.packageName) },
                             )
                         }
                     }
@@ -671,6 +674,7 @@ private fun DockApp(
     onDown: () -> Unit,
     onRight: (() -> Unit)? = null,
     onLeft: (() -> Unit)? = null,
+    onHold: () -> Unit = {},
 ) {
     val source = remember { MutableInteractionSource() }
     val focused by source.collectIsFocusedAsState()
@@ -701,6 +705,7 @@ private fun DockApp(
                         else -> false
                     }
                 }
+                .onLongOk(onHold)
                 .clickable(interactionSource = source, indication = null, onClick = onClick)
                 .padding(if (focused) 3.px else 0.px)
                 // A ready-made round picture already has a smooth edge: clipping it again, over a dark

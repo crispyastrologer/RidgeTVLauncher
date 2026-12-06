@@ -257,6 +257,16 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
         launch(item.packageName)
     }
 
+    /**
+     * Hold OK on an app: Android's App info page, with Force stop and Uninstall. (Only the system may
+     * force-stop or uninstall an app, so Ridge hands over rather than offering its own buttons.)
+     */
+    fun openAppInfo(packageName: String) {
+        val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.parse("package:$packageName"))
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        if (runCatching { getApplication<Application>().startActivity(intent) }.isFailure) openTvSettings()
+    }
+
     /** The TV's own Android settings, for anything Ridge doesn't cover. */
     /** The TV's notification access page for Ridge, where the TV has one; null otherwise. */
     val notificationAccessPage: Intent? = SelfSetup.notificationAccessIntent(app)

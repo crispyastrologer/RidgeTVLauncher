@@ -21,6 +21,7 @@ A minimal home screen for Google TV / Android TV that any household can set up. 
 
 ### Dock behaviour
 - Moving focus along the dock selects that app: its circle turns off-white, scales to 1.14 and gets a red ring; its name appears under it. The others show no labels.
+- Holding OK on a dock app or in All apps opens Android's App info page for it (Force stop, Uninstall, storage). Only the system may force-stop or uninstall an app, so Ridge hands over instead of drawing its own buttons (a Ridge menu was tried on 6 December and only led there anyway).
 - OK on a focused app opens the app.
 - Right from the last app opens **All apps**: every installed app, 7 to a row, sorted by name, in the chosen icon style. OK opens an app; Back returns to the dock with the last app focused. On the last app the hint adds "· RIGHT FOR ALL APPS".
 - Left from the first app clears the selection. When no app is selected (for example, while focus is in the top row), Keep watching shows every app.
