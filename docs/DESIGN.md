@@ -44,23 +44,28 @@ Fonts (Google Fonts): Doto 900 for the clock, Space Mono for labels (uppercase, 
 - Footer: key hints in Space Mono 16 px at the bottom of the right side ("OK SELECT", "BACK SECTIONS").
 
 ## Wallpaper scenes
-All on a 1920 × 1080 viewBox, with the red sun (r 46) in the back layer and the last front layer #0A0A0A. Front layers should reach roughly y 400 to 455 across the middle (the dot clock's digits end near y 472), so they cover the bottom of the digits.
-| Scene | Sky gradient | Back | Middle |
-|---|---|---|---|
-| Mountains | #1E2023 → #3A3B3D → #77736C → #2A2B2D | ridge #4A4B4D | ridge #232427 |
-| Dunes | #221F1C → #4A423A → #857767 → #2A2521 | dune #5E554B | dune #2E2925 |
-| Skyline | #1C1E24 → #34363E → #6E6A66 → #26272B | far towers #45464B | near towers #222327 |
-| Sea | #1E2124 → #3B3E41 → #7C7A74 → #2A2C2F | headland #4A4B4D | sea #26292C, horizon at y 425, red sun reflections |
+Pictures, not vector layers: four places in four times of day (`assets/scenes/<scene>-<time>.jpg`, 1920 × 1080). Style: minimal flat vector illustration, soft gradients, gentle haze between layers, a faint grain, no outlines; open sky in the upper half, the skyline at about 40 to 45% of the height, the sun or moon in the outer right quarter, a calm darker bottom quarter for the dock. Prompts and palettes are in `tools/scene_gen.py` and `design/scene-lab/prompts.md`.
+| Scene | Palette |
+|---|---|
+| Mountains | coral #FE696B to peach #FEB6A8 sky, lavender #9B97B0 and slate #445C80 ranges, navy lake #314E70 to #041D3B |
+| Dunes | sand #AF6C4F, #C29367, #DDBF89, plum and charcoal shadows #583B40, #26272C |
+| Skyline | navy #0C2B52 to #3F92D6, one warm orange doorway and lamp |
+| Sea | deep blue #143F83 through lilac #888CAF to peach #F6AD8A, foreground #1A2344 |
+
+Scrim over a scene: black at 45% at the top, 10% at 35% of the height, 8% at 60%, 60% at the bottom (lighter than a photo's; the pictures are calm and already darker below).
+
+Movement, on the 1920 × 1080 grid (`SceneFx.kt`; `design/scene-lab/animated.html` shows the same in a browser):
+- Bright skies (dawn and day) are deepened from the top down to just below the digits, by `shade` in `scenes.json` (0 to 0.5, from how bright the sky behind the clock is), so the white clock reads.
+- Sun or moon glow: a radial glow in the picture's own sun colour, 3.4 × its radius (4.2 × at night), at 10 to 17% (7 to 14% at night), breathing over about 14 s.
+- Stars (night): 30 to 48 white dots of radius 1 to 2 px, twinkling between 12 and 72%.
+- Glints (Mountains, Sea): 40 short 3 px bars on the water, gathered under the sun or moon and wider toward the front, in the sun's colour mixed 45% with white, additive, fading in and out at up to 40% (70% at night) and drifting a few pixels.
+- Lights: a warm glow (#FFB46A) of radius 46 px over each lamp, lantern or doorway, at 12 to 28%, flickering softly.
+- Birds (dawn, day, sunset): two to four small V shapes, #26222E at 55%, 2.2 px strokes, flapping, crossing right to left at 75 px/s about every 80 s, between y 240 and 400, hidden where they pass behind the digits.
 
 Your photo: cover crop, clock in front, scrim rgba(0,0,0,0.6) at the top fading to 0.15, and 0.75 at the bottom.
 
 ## Weather effects
-All values on the 1920 × 1080 canvas. Exact behaviour is in `design/mockup.html` (press W to cycle conditions).
-- Sun glow: radial rgba(255,120,80) at 32% fading out over 560 px, plus a core rgba(255,170,130) at 28% over 220 px, pulsing ±15% over about 8 s. Rays: 12 wedges about 5° wide and 950 px long, rgba(255,205,175) at 5 to 8.5%, additive, turning once every 4 minutes or so. Halved for some cloud.
-- Clouds: soft radial puffs, rgba(225,223,218) at 13 to 18%, or rgba(120,122,126) at 22% for rain and storms, drifting 5 to 14 px/s.
-- Sky tints: overcast rgba(18,20,23,0.35), drizzle 0.3, rain rgba(14,16,19,0.42), storm rgba(6,7,10,0.55), fog rgba(150,150,148,0.1), snow rgba(205,210,215,0.07). Night uses each scene's own night sky and layer colours (deep blues, violet for Dunes) instead of a dark wash.
+All values on the 1920 × 1080 canvas, drawn in front of the picture and clock. (The mockup's sun glow, rays, clouds, sky tints and stars belonged to the old vector scenes; the pictures have their own sky.)
 - Rain: #D2D6DA streaks, 1.8 px (1.2 px drizzle), 24 to 46 px long (64 px storm), 16 to 42% opacity, falling 1200 to 1650 px/s (up to 2100 px/s storm), slanted 12% (22% storm).
 - Snow: off-white dots of radius 1.5 to 4.5 px, 45 to 90% opacity, falling 40 to 110 px/s with a sideways sway.
 - Mist: 8 wide soft bands, rgba(205,205,202) at 9 to 17%, from y 330 down, drifting in alternating directions.
-- Stars: 150 dots in the top half, twinkling between 0 and 65% opacity.
-- Sun state: dimmed 35% for fog, drizzle and snow; hidden for overcast, rain and storms; off-white moon at night, 28% smaller, with a fainter halo. The Sea scene's red reflections follow the sun.

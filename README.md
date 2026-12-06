@@ -5,8 +5,8 @@ A calm home screen for Google TV and Android TV. A big clock tucked behind a lan
 ![Ridge: a sunrise photo wallpaper with the dot-matrix clock, the weather and the dock](design/screens/readme-home.jpg)
 
 ## What it does
-- **A dot-matrix clock**, big and quiet, tucked behind the scenery: in photos the trees, hills and rooftops sit in front of its digits. Bold, thin and monospaced faces are there too.
-- **Wallpapers that follow the weather.** Four drawn scenes (Mountains, Dunes, Skyline, Sea), 89 photos that change with the time of day and the weather, or a plain colour. Rain, snow, mist, clouds, stars and a moon at night, from the live forecast.
+- **A dot-matrix clock**, big and quiet, tucked behind the scenery: mountain peaks, trees, hills and rooftops sit in front of its digits. Bold, thin and monospaced faces are there too.
+- **Wallpapers that follow the day and the weather.** Four drawn scenes (Mountains, Dunes, Skyline, Sea), each at dawn, day, sunset and night, gently moving: twinkling stars, light shimmering on the water, glowing lamps, now and then a few birds. Or 89 photos that change with the time of day and the weather, or a plain colour. Rain, snow, mist and storms from the live forecast fall over them.
 - **A dock of up to ten apps.** Choose them in Settings. Press Right past the last app for every app on the TV.
 - **Suggestions from your apps.** Select an app on the dock and press Down: after what you were watching, the app's own suggestions and continue-watching rows (from the rows apps post to Android TV; Netflix shares part-watched shows this way).
 - **Keep watching.** Press Down from the dock: what you were watching, newest first, with a picture and how much is left. Select an app first to see only that app. When you finish an episode, an "Up next" card for the next one appears.
@@ -15,7 +15,7 @@ A calm home screen for Google TV and Android TV. A big clock tucked behind a lan
 - **Style.** Accent colour, four clock faces, and app icons as the originals or in matching line, dot and colour styles.
 - **Remote first.** Everything works with the arrows, OK and Back.
 
-![The four drawn scenes: Mountains, Dunes, Skyline and Sea](design/screens/readme-scenes.jpg)
+![The four drawn scenes: Mountains at dawn, Dunes by day, Skyline at night and Sea at sunset](design/screens/readme-scenes.jpg)
 
 ![A misty valley photo, with the mountain in front of the clock](design/screens/readme-photo-mist.jpg)
 
@@ -84,6 +84,7 @@ Other apps that publish a media session usually work too. Settings › Keep watc
 ## Credits
 - Weather: [Open-Meteo](https://open-meteo.com) (CC BY 4.0). Episode data: [TVmaze](https://www.tvmaze.com) (CC BY-SA 4.0).
 - Library: [Trakt](https://trakt.tv) for lists and progress; posters and where to watch from [TMDB](https://www.themoviedb.org) (watch providers by JustWatch). This product uses the TMDB API but is not endorsed or certified by TMDB.
+- Scenes: made for Ridge with Google's Gemini image model (`tools/scene_gen.py`).
 - Photos: 84 photos from Wikimedia Commons and five scenes from [couch-tv](https://github.com/Seagey/couch-tv), credited one by one in [docs/PHOTO-CREDITS.md](docs/PHOTO-CREDITS.md) and in Settings › Wallpaper.
 - Line icons: [Lawnicons](https://github.com/LawnchairLauncher/lawnicons) by the Lawnchair team and contributors (Apache License 2.0).
 - Colour icons: [minimal-tv-icons](https://github.com/Mortisshadow/minimal-tv-icons) by Mortisshadow (MIT License). App logos belong to their owners.
@@ -113,7 +114,8 @@ The APK lands in `app/build/outputs/apk/release/`. Release builds are signed wit
 - `docs/SPEC.md`: how everything behaves, per-app findings and the to-do list.
 - `docs/DESIGN.md` and `design/mockup.html`: the visual language and the original design (open the mockup in a browser; arrows, Enter and Esc act as the remote).
 - `tools/readme_shots.py`: renders the pictures in this README from the app's own assets (scenes, photos, masks, fonts, icons).
-- `tools/scenes.py`, `tools/lawnicons.py`, `tools/tv_icons.py`, `tools/photo_masks.py`: generate the scene art, icons and photo masks.
+- `tools/scene_gen.py`, `tools/scene_prep.py`: make the scene pictures with Gemini (needs a key with billing), then crop them into the app with their cut-outs and the spots that move.
+- `tools/lawnicons.py`, `tools/tv_icons.py`, `tools/photo_masks.py`: generate the icons and photo masks.
 - `tools/setup/`: Ridge Setup (`ridge-setup.ps1` for Windows, `ridge-setup.sh` for Mac and Linux); `package.py` builds the zips attached to each release, next to `Ridge.apk`.
 
 The project was built with [Claude Code](https://claude.com/claude-code); `CLAUDE.md` holds its working notes if you want to continue it the same way.

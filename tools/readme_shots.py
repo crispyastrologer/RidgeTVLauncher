@@ -1,7 +1,7 @@
 """
 Renders home-screen pictures for the README from Ridge's own assets, laid out as the app lays them out:
-the wallpaper (a drawn scene or a photo with its scrim), the dot-matrix clock (Doto) at the scene's or photo's
-own position, the scenery in front of the clock (scene front layers, or the photo again through its mask),
+the wallpaper (a scene's or a photo's picture with its scrim), the dot-matrix clock (Doto) at the picture's
+own position, the scenery in front of the clock (the picture again through its mask),
 the dot grid, the header, the gear, a dock (minimal-tv-icons) and the hint under it.
 
 Usage: tools/.venv/Scripts/python -I tools/readme_shots.py
@@ -32,11 +32,11 @@ SHOTS = [
     # (output name, kind, id, clock text, date, weather line)
     ('readme-photo-sunset', 'photo', 'sunset-clear-2', '18:52', 'SAT 6 DEC', '16° CLEAR · H 18° L 11°'),
     ('readme-photo-dawn', 'photo', 'dawn-clear-2', '07:12', 'SUN 7 DEC', '11° CLEAR · H 19° L 10°'),
-    ('readme-photo-night', 'photo', 'night-clear-1', '22:10', 'FRI 5 DEC', '12° CLEAR · H 17° L 10°'),
-    ('readme-scene-mountains', 'scene', 'mountains', '07:45', 'MON 8 DEC', '9° MOSTLY CLEAR · H 14° L 6°'),
-    ('readme-scene-sea', 'scene', 'sea', '17:30', 'TUE 9 DEC', '15° CLEAR · H 17° L 10°'),
-    ('readme-scene-dunes', 'scene', 'dunes', '16:05', 'WED 10 DEC', '21° SUNNY · H 23° L 13°'),
-    ('readme-scene-skyline', 'scene', 'skyline', '20:40', 'THU 11 DEC', '13° CLEAR · H 16° L 9°'),
+    ('readme-photo-night', 'photo', 'night-clear-4', '22:10', 'FRI 5 DEC', '12° CLEAR · H 17° L 10°'),
+    ('readme-scene-mountains', 'scene', 'mountains-dawn', '07:45', 'MON 8 DEC', '9° MOSTLY CLEAR · H 14° L 6°'),
+    ('readme-scene-sea', 'scene', 'sea-sunset', '17:30', 'TUE 9 DEC', '15° CLEAR · H 17° L 10°'),
+    ('readme-scene-dunes', 'scene', 'dunes-day', '16:05', 'WED 10 DEC', '21° SUNNY · H 23° L 13°'),
+    ('readme-scene-skyline', 'scene', 'skyline-night', '20:40', 'THU 11 DEC', '13° CLEAR · H 16° L 9°'),
 ]
 
 
@@ -45,59 +45,20 @@ def data_uri(path_or_bytes, mime):
     return f'data:{mime};base64,' + base64.b64encode(data).decode()
 
 
-def argb(c):
-    return 'rgba(%d,%d,%d,%.3f)' % ((c >> 16) & 255, (c >> 8) & 255, c & 255, ((c >> 24) & 255) / 255)
-
-
-def scene_svgs(scene_id):
-    s = json.load(open(os.path.join(ASSETS, 'scenes', scene_id + '.json')))
-
-    def layers(group, start):
-        defs, body, prev = [], [], None
-        for i, l in enumerate(s[group]):
-            gid = f'g{start + i}'
-            defs.append(f'<linearGradient id="{gid}" gradientUnits="userSpaceOnUse" x1="0" y1="{l["y0"]}" x2="0" y2="{l["y1"]}">'
-                        f'<stop offset="0" stop-color="{argb(l["top"])}"/><stop offset="1" stop-color="{argb(l["bottom"])}"/></linearGradient>')
-            clip = ''
-            if l.get('clip') and prev:
-                defs.append(f'<clipPath id="c{gid}"><path d="{prev}"/></clipPath>')
-                clip = f' clip-path="url(#c{gid})"'
-            body.append(f'<path d="{l["d"]}" fill="url(#{gid})" opacity="{l.get("alpha", 1)}"{clip}/>')
-            if not l.get('clip') and not l.get('role'):
-                prev = l['d']
-        return defs, body
-
-    sk = s['sky']
-    sx, sy = s['sun']
-    r = s.get('sunR', 44)
-    bdefs, bbody = layers('back', 0)
-    back = ('<svg viewBox="0 0 1920 1080" xmlns="http://www.w3.org/2000/svg"><defs>'
-            '<linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">'
-            + ''.join(f'<stop offset="{o}" stop-color="{argb(c)}"/>' for o, c in zip((0, .38, .62, 1), sk)) +
-            f'</linearGradient><radialGradient id="halo"><stop offset="0" stop-color="{ACCENT}" stop-opacity=".26"/>'
-            f'<stop offset="1" stop-color="{ACCENT}" stop-opacity="0"/></radialGradient>' + ''.join(bdefs) +
-            f'</defs><rect width="1920" height="1080" fill="url(#sky)"/><circle cx="{sx}" cy="{sy}" r="{r * 5}" fill="url(#halo)"/>'
-            f'<circle cx="{sx}" cy="{sy}" r="{r}" fill="{ACCENT}"/>' + ''.join(bbody) + '</svg>')
-    fdefs, fbody = layers('front', 100)
-    glints = ''.join(f'<rect x="{x:.1f}" y="{y:.1f}" width="{w:.1f}" height="{h:.1f}" rx="{h / 2:.1f}" fill="{ACCENT}" opacity="{a:.2f}"/>'
-                     for x, y, w, h, a in s['glints'])
-    front = ('<svg viewBox="0 0 1920 1080" xmlns="http://www.w3.org/2000/svg"><defs>' + ''.join(fdefs) + '</defs>'
-             + ''.join(fbody) + glints + '</svg>')
-    return back, front
-
-
-def photo_layers(key):
-    img = Image.open(os.path.join(ASSETS, 'photos', key + '.jpg')).convert('RGB')
+def picture_layers(kind, key):
+    """A photo, or a scene's picture (scenes/<scene>-<time>.jpg), with its mask and clock placement."""
+    folder, masks, places = ('scenes', 'scenes', 'scenes/scenes.json') if kind == 'scene' else ('photos', 'photo-masks', 'photo-clock.json')
+    img = Image.open(os.path.join(ASSETS, folder, key + '.jpg')).convert('RGB')
     # Centre crop to 16:9, as the app does (ContentScale.Crop).
     w, h = img.size
     tw, th = (w, round(w * 9 / 16)) if w / h < 16 / 9 else (round(h * 16 / 9), h)
     img = img.crop(((w - tw) // 2, (h - th) // 2, (w - tw) // 2 + tw, (h - th) // 2 + th)).resize((1920, 1080), Image.LANCZOS)
     buf = io.BytesIO(); img.save(buf, 'JPEG', quality=90)
     photo = data_uri(buf.getvalue(), 'image/jpeg')
-    place = json.load(open(os.path.join(ASSETS, 'photo-clock.json'))).get(key, {})
+    place = json.load(open(os.path.join(ASSETS, places))).get(key, {})
     mask = None
     if place.get('mask'):
-        m = Image.open(os.path.join(ASSETS, 'photo-masks', key + '.png')).convert('LA').resize((1920, 1080), Image.LANCZOS)
+        m = Image.open(os.path.join(ASSETS, masks, key + ('-mask.png' if kind == 'scene' else '.png'))).convert('LA').resize((1920, 1080), Image.LANCZOS)
         rgba = Image.new('RGBA', m.size, (0, 0, 0, 0)); rgba.putalpha(m.getchannel('A'))
         mb = io.BytesIO(); rgba.save(mb, 'PNG')
         mask = data_uri(mb.getvalue(), 'image/png')
@@ -105,17 +66,13 @@ def photo_layers(key):
 
 
 def page(kind, sid, clock, date, weather):
-    scrim = 'linear-gradient(180deg,rgba(0,0,0,.6) 0%,rgba(0,0,0,.15) 35%,rgba(0,0,0,.15) 60%,rgba(0,0,0,.75) 100%)'
-    if kind == 'scene':
-        back, front = scene_svgs(sid)
-        top, size = 130, 360
-        under = f'<div class="fill">{back}</div>'
-        over = f'<div class="fill">{front}</div>'
-    else:
-        photo, mask, top, size = photo_layers(sid)
-        under = f'<div class="fill" style="background:{scrim},url({photo}) center/cover"></div>'
-        over = (f'<div class="fill" style="background:{scrim},url({photo}) center/cover;-webkit-mask-image:url({mask});'
-                f'mask-image:url({mask});-webkit-mask-size:100% 100%;mask-size:100% 100%"></div>') if mask else ''
+    # The same scrims as Wallpaper.kt: lighter on the scenes.
+    scrim = ('linear-gradient(180deg,rgba(0,0,0,.45) 0%,rgba(0,0,0,.1) 35%,rgba(0,0,0,.08) 60%,rgba(0,0,0,.6) 100%)' if kind == 'scene'
+             else 'linear-gradient(180deg,rgba(0,0,0,.6) 0%,rgba(0,0,0,.15) 35%,rgba(0,0,0,.15) 60%,rgba(0,0,0,.75) 100%)')
+    photo, mask, top, size = picture_layers(kind, sid)
+    under = f'<div class="fill" style="background:{scrim},url({photo}) center/cover"></div>'
+    over = (f'<div class="fill" style="background:{scrim},url({photo}) center/cover;-webkit-mask-image:url({mask});'
+            f'mask-image:url({mask});-webkit-mask-size:100% 100%;mask-size:100% 100%"></div>') if mask else ''
     icons = ''.join(
         f'<div class="app{" f" if i == 0 else ""}"><img src="{data_uri(os.path.join(ASSETS, "tvicons", n + ".png"), "image/png")}"></div>'
         for i, n in enumerate(DOCK))
