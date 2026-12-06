@@ -222,11 +222,36 @@ object Trakt {
     private fun norm(s: String) = s.lowercase().replace("&", "and").filter { it.isLetterOrDigit() }
 
     /** The show whose title matches exactly (punctuation aside); the most popular such show if several. */
-    private fun findShow(t: String, title: String): Long? = runCatching {
+    private fun findShow(t: String, title: String): Long? = findShowIds(t, title)?.optLong("trakt")?.takeIf { it > 0 }
+
+    private fun findShowIds(t: String, title: String): JSONObject? = runCatching {
         val a = JSONArray(get("/search/show?query=" + java.net.URLEncoder.encode(title, "UTF-8") + "&limit=10", t)!!)
         (0 until a.length()).map { a.getJSONObject(it).getJSONObject("show") }
-            .firstOrNull { norm(it.optString("title")) == norm(title) }?.getJSONObject("ids")?.getLong("trakt")
+            .firstOrNull { norm(it.optString("title")) == norm(title) }?.getJSONObject("ids")
     }.getOrNull()
+
+    /** The next episode to watch of a show, by the profile's Trakt progress, with the ids to find its picture. */
+    data class ShowNext(val season: Int, val number: Int, val name: String, val imdb: String?, val tmdb: Long?)
+
+    /**
+     * Keep watching's Up next for a profile that connected Trakt: the next aired episode of [show] the
+     * profile hasn't watched, wherever it was watched (Stremio, a phone, what Ridge sent). Success with
+     * null: Trakt knows the show and nothing aired is left. Failure: not connected, or the show couldn't
+     * be placed; Ridge then asks TVmaze as before.
+     */
+    fun nextEpisode(profileId: String, show: String): Result<ShowNext?> = runCatching {
+        val t = token(profileId) ?: error("not connected")
+        val ids = findShowIds(t, show) ?: error("show not found")
+        val id = ids.getLong("trakt")
+        val p = JSONObject(get("/shows/$id/progress/watched?hidden=false&specials=false", t) ?: error("no progress"))
+        val n = p.optJSONObject("next_episode") ?: return@runCatching null
+        ShowNext(
+            season = n.optInt("season"), number = n.optInt("number"),
+            name = n.optString("title").takeIf { it != "null" }.orEmpty(),
+            imdb = ids.optString("imdb").takeIf { it.startsWith("tt") },
+            tmdb = ids.optLong("tmdb").takeIf { it > 0 },
+        )
+    }
 
     /** An episode by show title and season and episode numbers. */
     fun matchEpisode(profileId: String, show: String, season: Int, number: Int): Match? {

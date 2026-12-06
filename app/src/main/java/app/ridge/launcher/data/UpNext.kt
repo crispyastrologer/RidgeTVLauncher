@@ -27,8 +27,10 @@ data class UpNextItem(
 }
 
 /**
- * Finds the next episode with TVmaze (free, no key). Only the show's title leaves the TV.
- * Show data is cached for 12 hours in filesDir/upnext so the shelf doesn't refetch on every look.
+ * Finds the next episode. For a profile that connected Trakt, from its Trakt progress (so episodes watched
+ * anywhere count), with TMDB's still for the picture; otherwise, or when Trakt can't place the show, with
+ * TVmaze (free, no key). Only the show's title leaves the TV. TVmaze data is cached for 12 hours in
+ * filesDir/upnext, Trakt's answers for 30 minutes in memory, so the shelf doesn't refetch on every look.
  */
 object UpNext {
     private const val CACHE_MS = 12 * 60 * 60 * 1000L
@@ -38,8 +40,58 @@ object UpNext {
     private data class Episode(val id: Long, val season: Int, val number: Int, val name: String, val airdate: String?, val image: String?)
     private data class Show(val name: String, val imdb: String?, val image: String?, val episodes: List<Episode>)
 
+    private const val TRAKT_MS = 30 * 60 * 1000L
+    private val fromTrakt = java.util.concurrent.ConcurrentHashMap<String, Pair<Long, Result<UpNextItem?>>>()
+
+    /** "Invincible - Season 4" (Prime's page) to "Invincible"; null when the title names no season. */
+    private fun withoutSeason(title: String): String? =
+        Regex("""^(.+?\S)[\s:\-–—,.]+(?:season|series)\s*\d+\b.*$""", RegexOption.IGNORE_CASE).find(title)?.groupValues?.get(1)
+
     /** Blocking; call off the main thread. Null when there's no aired next episode or the show can't be placed. */
-    fun next(context: Context, item: HistoryItem): UpNextItem? = runCatching {
+    fun next(context: Context, item: HistoryItem): UpNextItem? {
+        traktNext(context, item)?.let { r -> if (r.isSuccess) return r.getOrNull() }
+        return tvmazeNext(context, item)
+    }
+
+    /**
+     * Up next from the profile's Trakt progress. Only for things that are clearly episodes, so a film or a
+     * video never turns into a show of the same name. Null: not Trakt's to answer.
+     * A failed result: Trakt couldn't place the show, or its progress is behind what Ridge saw finish
+     * (sending was off), so TVmaze answers instead.
+     */
+    private fun traktNext(context: Context, item: HistoryItem): Result<UpNextItem?>? {
+        if (item.profileId !in Trakt.accounts.value) return null
+        val bare = withoutSeason(item.title)
+        // Clearly an episode: "S1 E2" in the subtitle, a season in the title, or Disney+'s episode name.
+        // YouTube videos and songs never go to Trakt.
+        val episode = SE.containsMatchIn(item.subtitle.orEmpty()) || bare != null ||
+            item.packageName == Scrobbler.DISNEY && !item.subtitle.isNullOrBlank()
+        if (!episode) return null
+        val key = "${item.profileId}|${item.packageName}|${item.title}|${item.subtitle.orEmpty()}"
+        fromTrakt[key]?.let { (at, r) -> if (System.currentTimeMillis() - at < TRAKT_MS) return r }
+        val r = Trakt.nextEpisode(item.profileId, bare ?: item.title).mapCatching { n ->
+            n ?: return@mapCatching null
+            SE.find(item.subtitle.orEmpty())?.let { m ->
+                val s = m.groupValues[1].toInt(); val e = m.groupValues[2].toInt()
+                if (n.season < s || n.season == s && n.number <= e) error("Trakt is behind")
+            }
+            UpNextItem(
+                packageName = item.packageName,
+                show = item.title,
+                season = n.season,
+                number = n.number,
+                episodeName = n.name,
+                artPath = n.tmdb?.let { id -> Tmdb.episodeStill(id, n.season, n.number)?.let { saveImage(context, "tmdb${id}s${n.season}e${n.number}", it) } },
+                imdbId = n.imdb,
+                updatedAt = item.updatedAt,
+            )
+        }
+        fromTrakt[key] = System.currentTimeMillis() to r
+        android.util.Log.i("RidgeUpNext", "${item.packageName}: " + r.fold({ if (it == null) "Trakt: nothing left" else "Trakt: S${it.season} E${it.number}, picture ${it.artPath != null}" }, { "Trakt couldn't (${it.message}), TVmaze instead" }))
+        return r
+    }
+
+    private fun tvmazeNext(context: Context, item: HistoryItem): UpNextItem? = runCatching {
         val show = show(context, item.title) ?: return null
         val sub = item.subtitle.orEmpty()
         val index = SE.find(sub)?.let { m ->

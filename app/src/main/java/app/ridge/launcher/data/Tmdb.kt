@@ -49,6 +49,18 @@ object Tmdb {
         return info
     }
 
+    /** An episode's still (a frame from it), else the show's backdrop, by TMDB id. */
+    fun episodeStill(showId: Long, season: Int, number: Int): String? {
+        if (!available) return null
+        val key = "api_key=${BuildConfig.TMDB_KEY}"
+        get("https://api.themoviedb.org/3/tv/$showId/season/$season/episode/$number?$key")
+            ?.let { runCatching { JSONObject(it).optString("still_path") }.getOrNull() }
+            ?.takeIf { it.startsWith("/") }?.let { return IMG + "w780" + it }
+        return get("https://api.themoviedb.org/3/tv/$showId?$key")
+            ?.let { runCatching { JSONObject(it).optString("backdrop_path") }.getOrNull() }
+            ?.takeIf { it.startsWith("/") }?.let { IMG + "w780" + it }
+    }
+
     /** The backdrop of the best-known film with exactly this title (punctuation and case aside), if any. */
     fun filmBackdrop(title: String): String? {
         if (!available) return null
