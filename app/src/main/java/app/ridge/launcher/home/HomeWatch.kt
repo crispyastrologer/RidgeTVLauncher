@@ -50,6 +50,13 @@ class HomeWatch : AccessibilityService() {
 
     override fun onInterrupt() = Unit
 
+    override fun onServiceConnected() { running = this }
+
+    override fun onDestroy() {
+        if (running === this) running = null
+        super.onDestroy()
+    }
+
     companion object {
         /** Home screens that Google TV and Android TV builds bring up on Home. */
         val STOCK_HOMES = setOf(
@@ -58,6 +65,14 @@ class HomeWatch : AccessibilityService() {
             "com.google.android.leanbacklauncher",
         )
         const val COMPONENT = "app.ridge.launcher/app.ridge.launcher.home.HomeWatch"
+
+        @Volatile private var running: HomeWatch? = null
+
+        /**
+         * Settings › TV settings › Restart: the TV's own power menu (Restart, Power off). Only system apps
+         * may restart the TV, but an accessibility service may open that menu. False when the helper is off.
+         */
+        fun powerMenu(): Boolean = running?.performGlobalAction(GLOBAL_ACTION_POWER_DIALOG) == true
 
         /** True when "Ridge Home button" is on in the TV's accessibility settings. */
         fun isOn(context: android.content.Context): Boolean {

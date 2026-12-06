@@ -1066,6 +1066,12 @@ private fun TvSettingsSection(onOpen: () -> Unit, first: FocusRequester, homeBut
     }
     Para("Press Back or Home to come back to Ridge.", size = 15)
     Spacer(Modifier.height(24.px))
+    SettingRow {
+        Sans("Restart the TV", 28, Modifier.weight(1f), weight = FontWeight.Medium)
+        Pill("Restart", onClick = { if (!app.ridge.launcher.home.HomeWatch.powerMenu()) onOpen() })
+    }
+    Para(if (homeButton) "Opens the TV's power menu: choose Restart there." else "Needs the Home button helper (below); until then this opens the TV's settings: System › Restart.", size = 15)
+    Spacer(Modifier.height(24.px))
     HomeButtonRows(homeButton, onOpenAccessibility, onCheck, null)
 }
 

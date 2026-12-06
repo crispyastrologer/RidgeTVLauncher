@@ -170,6 +170,8 @@ adb shell settings put secure accessibility_enabled 1
 adb shell cmd role add-role-holder android.app.role.HOME app.ridge.launcher
 ```
 
+Settings › TV settings › Restart the TV opens the TV's own power menu (Power off, Restart) through `HomeWatch` (`GLOBAL_ACTION_POWER_DIALOG`): only system apps may restart the TV (`REBOOT`, and TV Settings' reboot receiver and confirm page are closed to other apps), and no Settings page that apps may open has Restart on it. Checked on the Streamer, 6 December. With the helper off the button opens the TV's settings instead.
+
 Only one launcher's watch should be on at a time (setting the line above replaces any other). `tools/tv.ps1 restore` puts back whatever the snapshot recorded. Google's home stays installed and enabled: never disable it, the TV needs it to start. Checked on a Google TV Streamer (Android 14), 30 November 2026: Home from Stremio and YouTube lands on Ridge in under a second.
 
 ## Open questions
@@ -193,6 +195,7 @@ Done on 30 November and 1 December: accent colour and clock fonts, the icon styl
 
 ## Performance (checked on the Google TV Streamer, 1 December 2026)
 - The TV's HDMI output was at 23.98 Hz (its default mode), so every menu, Ridge included, could only move 24 times a second. Setting the TV to a 60 Hz mode with "Match content frame rate" on fixes the judder everywhere; Ridge itself renders well within a frame (about 14 ms of GPU time).
+- The focused dock app's glow was two blur mask filters, redrawn at 4K on every frame of the focus animation: issuing the draw took 15 ms a frame and moving along the dock ran at about 27 frames a second. It is now radial gradients with the same fall-off (6 December): 6 ms, dropped frames 16% to 10%, worst frames 150 ms to 69 ms. The dock's frosted glass and shadow cost little. Measure with `dumpsys gfxinfo app.ridge.launcher framestats` while moving along the dock.
 - Moving along the dock used to recompose the whole home screen, which also rebuilt the dock and lost focus (the "stuck on the last apps" bug). The selection is now read only by the hint and the shelf.
 - Weather effects draw in their own layers, app icons are cached between visits to Home, and card pictures are cached in memory.
 
