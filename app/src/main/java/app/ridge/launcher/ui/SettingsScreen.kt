@@ -1008,7 +1008,7 @@ private fun HomeButtonRows(on: Boolean, onOpenAccessibility: () -> Unit, onCheck
 private val FIRST_RUN_STEPS = listOf("Profiles", "Location", "Dock", "Home button", "Keep watching")
 
 /**
- * The first-run walkthrough: five steps, each the same screen as its Settings section, each skippable.
+ * The first-run walkthrough: five steps, each the same screen as its Settings section; Next moves on, changed or not.
  * Skipped steps keep the defaults (one "Home" profile, weather off, the first few video apps in the dock).
  * [onFinish] marks it done; Settings changes everything later.
  */
@@ -1057,7 +1057,7 @@ fun FirstRunScreen(
                 Mono("Welcome to Ridge", 22)
             }
             Spacer(Modifier.height(36.px))
-            Para("A few steps to set up this TV. Skip any of them; everything is in Settings later.", size = 15)
+            Para("A few steps to set up this TV. Next moves on whether or not you change anything; everything is in Settings later.", size = 15)
             Spacer(Modifier.height(36.px))
             FIRST_RUN_STEPS.forEachIndexed { i, name ->
                 Row(Modifier.height(48.px), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.px)) {
@@ -1067,8 +1067,12 @@ fun FirstRunScreen(
             }
             Spacer(Modifier.height(40.px))
             Row(Modifier.focusGroup(), horizontalArrangement = Arrangement.spacedBy(16.px)) {
-                Pill(if (last) "Done" else "Next", on = true, modifier = Modifier.focusRequester(next), onClick = { advance() })
-                if (!last) Pill("Skip", onClick = { advance() })
+                // One button: moving on without changing anything is skipping. Right goes into the step.
+                Pill(
+                    if (last) "Done" else "Next", on = true,
+                    modifier = Modifier.focusRequester(next).focusProperties { right = firstControl },
+                    onClick = { advance() },
+                )
             }
         }
         Box(Modifier.padding(start = 552.px, top = 64.px, bottom = 64.px).width(1.px).fillMaxHeight().background(Color(0x1AFFFFFF)))

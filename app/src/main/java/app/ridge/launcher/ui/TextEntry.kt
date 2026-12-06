@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -30,7 +31,6 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
-import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -42,11 +42,16 @@ import app.ridge.launcher.data.LauncherSettings
 
 class TextRequest(val label: String, val initial: String, val onDone: (String) -> Unit)
 
-/** Asks for a short piece of text with the TV's on-screen keyboard. Back cancels. */
+/**
+ * Asks for a short piece of text with the TV's on-screen keyboard. Back cancels.
+ * The field starts empty with the current text greyed behind it: TV keyboards take a pre-filled word as
+ * the one being typed and drop the selection, so typing added to the old text. OK with nothing typed
+ * keeps the old text.
+ */
 @Composable
 fun TextEntryDialog(request: TextRequest, onDismiss: () -> Unit) {
     var value by remember(request) {
-        mutableStateOf(TextFieldValue(request.initial, TextRange(0, request.initial.length)))
+        mutableStateOf(TextFieldValue(""))
     }
     var fieldFocused by remember { mutableStateOf(false) }
     val field = remember { FocusRequester() }
@@ -88,7 +93,18 @@ fun TextEntryDialog(request: TextRequest, onDismiss: () -> Unit) {
                 cursorBrush = SolidColor(Ink.Accent),
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Done),
                 keyboardActions = KeyboardActions(onDone = { submit() }),
-                decorationBox = { inner -> Box(contentAlignment = Alignment.CenterStart) { inner() } },
+                decorationBox = { inner ->
+                    Box(contentAlignment = Alignment.CenterStart) {
+                        if (value.text.isEmpty() && request.initial.isNotEmpty()) {
+                            BasicText(
+                                request.initial,
+                                style = TextStyle(fontFamily = Inter, fontWeight = FontWeight.Medium, fontSize = 36.tx, color = Ink.Muted),
+                                maxLines = 1,
+                            )
+                        }
+                        inner()
+                    }
+                },
             )
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.px)) {
                 Pill("OK", on = true, onClick = { submit() })
