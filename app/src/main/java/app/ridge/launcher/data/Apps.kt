@@ -113,8 +113,13 @@ object Apps {
             ?: pm.getLaunchIntentForPackage(packageName)
             ?: return false
         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        // The TV's Settings always opens at its main page, not at whatever page was left open in it
+        // (App info pages opened from Ridge's Hold OK used to come back instead).
+        if (packageName in SETTINGS_APPS) intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK)
         return runCatching { context.startActivity(intent) }.isSuccess
     }
+
+    val SETTINGS_APPS = setOf("com.android.tv.settings", "com.android.settings")
 }
 
 /**

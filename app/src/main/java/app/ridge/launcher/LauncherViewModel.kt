@@ -262,8 +262,9 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
      * force-stop or uninstall an app, so Ridge hands over rather than offering its own buttons.)
      */
     fun openAppInfo(packageName: String) {
+        // A fresh Settings task each time, so App info pages don't pile up behind one another.
         val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.parse("package:$packageName"))
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
         if (runCatching { getApplication<Application>().startActivity(intent) }.isFailure) openTvSettings()
     }
 
@@ -290,7 +291,7 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun openTvSettings() {
-        val intent = Intent(Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        val intent = Intent(Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
         runCatching { getApplication<Application>().startActivity(intent) }
     }
 
