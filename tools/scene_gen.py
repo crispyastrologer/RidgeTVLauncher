@@ -26,7 +26,9 @@ import urllib.request
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 OUT = os.path.join(ROOT, 'design', 'scene-lab', 'generated')
 API = 'https://generativelanguage.googleapis.com/v1beta/'
-DEFAULT_MODEL = 'gemini-3-pro-image'
+# Flash keeps a scene the same while changing its light, at about half Pro's price per picture; pass
+# --model gemini-3-pro-image for the finest takes, or gemini-3.1-flash-lite-image for cheap drafts.
+DEFAULT_MODEL = 'gemini-3.1-flash-image'
 
 STYLE = ('Minimal flat vector illustration, smooth soft shapes with clean edges, no outlines, no fine texture. '
          'Limited harmonious palette, soft gradients, gentle atmospheric haze where layers recede, a very subtle film grain. '
