@@ -5,8 +5,8 @@ A calm home screen for Google TV and Android TV. A big clock tucked behind a lan
 ![Ridge: a sunrise photo wallpaper with the dot-matrix clock, the weather and the dock](design/screens/readme-home.jpg)
 
 ## What it does
-- **A dot-matrix clock**, big and quiet, tucked behind the scenery: mountain peaks, trees, hills and rooftops sit in front of its digits. Bold, thin and monospaced faces are there too.
-- **Wallpapers that follow the day and the weather.** Four drawn scenes (Mountains, Dunes, Skyline, Sea), each at dawn, day, sunset and night, gently moving: twinkling stars, light shimmering on the water, glowing lamps, now and then a few birds. Or 89 photos that change with the time of day and the weather, or a plain colour. Rain, snow, mist and storms from the live forecast fall over them.
+- **A dot-matrix clock**, big and quiet, tucked behind the scenery: mountain peaks, trees, hills and rooftops sit in front of its digits. Tall, thin and wide faces are there too.
+- **Wallpapers that follow the day and the weather.** Four drawn scenes (Mountains, Dunes, Skyline, Sea), each at dawn, day, sunset and night, gently moving: twinkling stars, light shimmering on the water, glowing lamps, now and then a few birds. They can be the TV's screensaver too. Or 89 photos that change with the time of day and the weather, or a plain colour. Rain, snow, mist and storms from the live forecast fall over them.
 - **A dock of up to ten apps.** Choose them in Settings. Press Right past the last app for every app on the TV.
 - **Suggestions from your apps.** Select an app on the dock and press Down: after what you were watching, the app's own suggestions and continue-watching rows (from the rows apps post to Android TV; Netflix shares part-watched shows this way).
 - **Keep watching.** Press Down from the dock: what you were watching, newest first, with a picture and how much is left. Select an app first to see only that app. When you finish an episode, an "Up next" card for the next one appears.
@@ -38,7 +38,7 @@ Ridge Setup installs Ridge over Wi-Fi and switches everything on for you: the Ho
    - Settings › System › Developer options › **Wireless debugging** › On, then **Pair device with pairing code**.
 4. **Type the address and the 6-digit code** the TV shows into Ridge Setup. It pairs, installs Ridge, switches on the Home button and Keep watching, and opens Ridge. A short walkthrough on the TV sets up profiles, your location and the dock.
 
-You can switch Wireless debugging off again afterwards. To update Ridge later, run Ridge Setup again.
+You can switch Wireless debugging off again afterwards. When a newer Ridge is out, a dot appears on the settings gear; to update, run Ridge Setup again.
 
 ### Without a computer
 1. On the TV, install **Downloader** (by AFTVnews) from the Play Store, then switch it on under Settings › Apps › Security & restrictions › Unknown sources. (No such menu? Turn on Developer options as above first.)
@@ -88,7 +88,7 @@ Other apps that publish a media session usually work too. Settings › Keep watc
 - Photos: 84 photos from Wikimedia Commons and five scenes from [couch-tv](https://github.com/Seagey/couch-tv), credited one by one in [docs/PHOTO-CREDITS.md](docs/PHOTO-CREDITS.md) and in Settings › Wallpaper.
 - Line icons: [Lawnicons](https://github.com/LawnchairLauncher/lawnicons) by the Lawnchair team and contributors (Apache License 2.0).
 - Colour icons: [minimal-tv-icons](https://github.com/Mortisshadow/minimal-tv-icons) by Mortisshadow (MIT License). App logos belong to their owners.
-- Fonts: [Doto](https://fonts.google.com/specimen/Doto), [Inter](https://rsms.me/inter/) and [Space Mono](https://fonts.google.com/specimen/Space+Mono), all under the SIL Open Font License.
+- Fonts: [Doto](https://fonts.google.com/specimen/Doto), [Big Shoulders Display](https://fonts.google.com/specimen/Big+Shoulders+Display), [Jost](https://fonts.google.com/specimen/Jost), [Orbitron](https://fonts.google.com/specimen/Orbitron), [Inter](https://rsms.me/inter/) and [Space Mono](https://fonts.google.com/specimen/Space+Mono), all under the SIL Open Font License.
 - Ridge is not affiliated with Google, YouTube or any of the apps it works with.
 
 ## Licence

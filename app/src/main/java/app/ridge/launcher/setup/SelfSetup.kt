@@ -43,6 +43,37 @@ object SelfSetup {
         if (canWriteSecureSettings(context)) runCatching { setHomeWatch(context, on) }
     }
 
+    /** Ridge's screensaver, as the TV names it in its settings. */
+    const val DREAM = "app.ridge.launcher/app.ridge.launcher.dream.RidgeDream"
+    private const val SCREENSAVER = "screensaver_components"
+    private const val SCREENSAVER_BEFORE = "screensaver_before"
+
+    /** Whether the TV's screensaver is Ridge's. */
+    fun isRidgeScreensaver(context: Context): Boolean =
+        Settings.Secure.getString(context.contentResolver, SCREENSAVER).orEmpty().split(',')
+            .any { it.equals(DREAM, ignoreCase = true) || it.equals("app.ridge.launcher/.dream.RidgeDream", ignoreCase = true) }
+
+    /**
+     * Settings › Wallpaper › Screensaver (only offered with WRITE_SECURE_SETTINGS): Ridge's scenes, or back to
+     * the screensaver the TV had before (Google TV hides other apps' screensavers from its own menu).
+     */
+    fun setRidgeScreensaver(context: Context, on: Boolean) {
+        if (!canWriteSecureSettings(context)) return
+        runCatching {
+            val resolver = context.contentResolver
+            if (on) {
+                if (!isRidgeScreensaver(context)) {
+                    prefs(context).edit().putString(SCREENSAVER_BEFORE, Settings.Secure.getString(resolver, SCREENSAVER)).apply()
+                }
+                Settings.Secure.putString(resolver, SCREENSAVER, DREAM)
+                Settings.Secure.putInt(resolver, "screensaver_enabled", 1)
+            } else if (isRidgeScreensaver(context)) {
+                Settings.Secure.putString(resolver, SCREENSAVER, prefs(context).getString(SCREENSAVER_BEFORE, null))
+            }
+            Log.i(TAG, "Screensaver " + if (on) "Ridge" else "the TV's own")
+        }.onFailure { Log.w(TAG, "Could not change the screensaver", it) }
+    }
+
     private fun setHomeWatch(context: Context, on: Boolean) {
         val key = Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES
         if (on) {

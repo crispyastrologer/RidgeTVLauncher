@@ -51,6 +51,7 @@ class HomeActivity : ComponentActivity() {
         vm.refreshApps()
         vm.nowPlaying.start()
         vm.refreshMediaAccess()
+        vm.checkForUpdate()
     }
 
     /**

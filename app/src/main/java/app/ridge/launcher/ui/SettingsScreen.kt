@@ -523,6 +523,20 @@ private fun WallpaperSection(
         }
         Para("Stars twinkle, light shimmers on the water, lamps glow and now and then birds fly by. Off keeps the scene still and the TV's processor idle.", size = 15)
     }
+    Spacer(Modifier.height(32.px))
+    val screensaver = LocalScreensaver.current
+    SettingRow(Modifier.focusRestorer().focusGroup()) {
+        Sans("Screensaver", 28, Modifier.weight(1f), weight = FontWeight.Medium)
+        if (screensaver != null) {
+            Pill("Ridge", on = screensaver.on, onClick = { screensaver.set(true) })
+            Pill("TV's own", on = !screensaver.on, onClick = { screensaver.set(false) })
+        } else Mono("Needs Ridge Setup", 20, color = Ink.Grey)
+    }
+    Para(
+        if (screensaver != null) "Ridge shows this wallpaper with the clock, date and weather when the TV has been idle, instead of the TV's own screensaver. The TV's settings choose when it starts."
+        else "Ridge can be the TV's screensaver, showing this wallpaper with the clock. Google TV hides other apps' screensavers from its menu, so run Ridge Setup once (see Ridge's page on GitHub) and this switch appears.",
+        size = 15,
+    )
     if (settings.wallpaper != Photos.WALLPAPER_ID) return
     Spacer(Modifier.height(32.px))
     SettingRow(Modifier.focusRestorer().focusGroup()) {
@@ -845,6 +859,13 @@ private val MUSIC_STYLES = listOf("off" to "Off", "plain" to "Plain", "artwork" 
 private val MUSIC_HOURS = listOf(2, 6, 24)
 
 /** Switches the Home button helper on or off; null unless Ridge holds WRITE_SECURE_SETTINGS (Ridge Setup). */
+/** Ridge's screensaver on or off; null unless Ridge holds WRITE_SECURE_SETTINGS (Ridge Setup). */
+class ScreensaverSwitch(val on: Boolean, val set: (Boolean) -> Unit)
+val LocalScreensaver = androidx.compose.runtime.compositionLocalOf<ScreensaverSwitch?> { null }
+
+/** A newer Ridge on GitHub ("1.6.0"), or null. */
+val LocalUpdate = androidx.compose.runtime.compositionLocalOf<String?> { null }
+
 val LocalHomeSwitch = androidx.compose.runtime.staticCompositionLocalOf<((Boolean) -> Unit)?> { null }
 
 /** Opens the TV's notification access page for Ridge; null on TVs without one (most Google TV builds). */
@@ -1051,6 +1072,16 @@ private fun KeepWatchingSection(
 @Composable
 private fun TvSettingsSection(onOpen: () -> Unit, first: FocusRequester, homeButton: Boolean, onOpenAccessibility: () -> Unit, onCheck: () -> Unit) {
     Heading("TV settings", "The TV's own Android settings: network, display and sound, apps, accessibility, developer options and more.")
+    val update = LocalUpdate.current
+    SettingRow {
+        Sans("Ridge ${app.ridge.launcher.BuildConfig.VERSION_NAME}", 28, Modifier.weight(1f), weight = FontWeight.Medium)
+        if (update != null) Box(Modifier.size(12.px).clip(CircleShape).background(Ink.Accent))
+        Mono(if (update != null) "Ridge $update is out" else "Up to date", 20, color = Ink.Grey)
+    }
+    if (update != null) {
+        Para("To update, run Ridge Setup again on a computer on the same Wi-Fi (see Ridge's page on GitHub, github.com/crispyastrologer/RidgeTVLauncher). It installs over this one and keeps your settings.", size = 15)
+    }
+    Spacer(Modifier.height(24.px))
     SettingRow {
         Sans("Android TV settings", 28, Modifier.weight(1f), weight = FontWeight.Medium)
         Pill("Open", modifier = Modifier.focusRequester(first), onClick = onOpen)
@@ -1242,7 +1273,7 @@ private fun StyleSection(
                     "09:03",
                     modifier = Modifier.fillMaxWidth(),
                     style = TextStyle(
-                        fontFamily = face.family, fontWeight = face.weight, fontSize = (64 * face.scale).tx,
+                        fontFamily = face.family, fontWeight = face.weight, fontSize = (64 * face.scale * face.tile).tx,
                         letterSpacing = (face.spacing * 64 / 360).tx, color = Ink.Paper, textAlign = TextAlign.Center,
                     ),
                 )
@@ -1260,7 +1291,7 @@ private fun StyleSection(
 
     SettingRow(Modifier.focusRestorer().focusGroup()) {
         Sans("Clock behind scenery", 28, Modifier.weight(1f), weight = FontWeight.Medium)
-        Mono("Mountains and photos with a skyline", 20, color = Ink.Grey)
+        Mono("Mountains, Dunes, Sea and photos", 20, color = Ink.Grey)
         Spacer(Modifier.width(16.px))
         Pill("On", on = settings.clockBehind, onClick = { onUpdate { it.copy(clockBehind = true) } })
         Pill("Off", on = !settings.clockBehind, onClick = { onUpdate { it.copy(clockBehind = false) } })

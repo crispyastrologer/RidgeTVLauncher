@@ -145,21 +145,27 @@ fun rememberNow(): LocalDateTime {
 private val TIME_24 = DateTimeFormatter.ofPattern("HH:mm")
 private val TIME_12 = DateTimeFormatter.ofPattern("h:mm")
 
+/** How big the clock is drawn against its placement's size: 85%, so the digits leave the scene more room. */
+const val CLOCK_SCALE = 0.85f
+
 fun formatTime(t: LocalDateTime, h24: Boolean): String = t.format(if (h24) TIME_24 else TIME_12)
 
 /** The big dot-matrix clock: Doto 900, 360 px, top 130 px, centred. Only the ridge's peaks touch the digits. */
 @Composable
 fun BigClock(text: String, shadow: Boolean = false, top: Int = 130, size: Int = 360, font: String = "dot", opacity: Int = 100) {
     val face = clockFace(font)
-    val k = size / 360f
+    // Placements (photo and scene cut-outs) are worked out for [size]; the clock is drawn a little smaller, with
+    // the bottom of its digits where it was (top + 340 px at size 360), so the scenery still covers the same band.
+    val k = size / 360f * CLOCK_SCALE
+    val shift = 340f * size / 360f * (1 - CLOCK_SCALE)
     BasicText(
         text = text,
-        modifier = Modifier.fillMaxWidth().padding(top = (top + face.dy * k).px),
+        modifier = Modifier.fillMaxWidth().padding(top = (top + shift + face.dy * k).px),
         style = TextStyle(
             fontFamily = face.family,
             fontWeight = face.weight,
-            fontSize = (size * face.scale).tx,
-            lineHeight = (size * face.scale).tx,
+            fontSize = (360 * k * face.scale).tx,
+            lineHeight = (360 * k * face.scale).tx,
             letterSpacing = (face.spacing * k).tx,
             color = Ink.Paper.copy(alpha = opacity / 100f),
             // A faint lift so white digits still read on bright sky, without a dark halo on the photo.
@@ -665,6 +671,7 @@ private fun GearButton(modifier: Modifier, onFocus: () -> Unit, onClick: () -> U
     val source = remember { MutableInteractionSource() }
     val focused by source.collectIsFocusedAsState()
     LaunchedEffect(focused) { if (focused) { focusLog("gear"); onFocus() } }
+    Box {
     Box(
         modifier
             .size(70.px)
@@ -680,6 +687,11 @@ private fun GearButton(modifier: Modifier, onFocus: () -> Unit, onClick: () -> U
             modifier = Modifier.size(30.px),
             colorFilter = ColorFilter.tint(if (focused) Ink.Bg else Ink.Paper),
         )
+    }
+    // A newer Ridge is out: a small accent dot on the gear (Settings › TV settings says how to update).
+    if (LocalUpdate.current != null) {
+        Box(Modifier.align(Alignment.TopEnd).size(18.px).clip(CircleShape).background(Ink.Accent).border(3.px, Ink.Bg, CircleShape))
+    }
     }
 }
 

@@ -84,6 +84,17 @@ val Inter = FontFamily(
     Font(R.font.inter, FontWeight.ExtraLight, variationSettings = FontVariation.Settings(FontVariation.weight(200))),
 )
 
+// The clock's other faces, all variable fonts from Google Fonts (SIL Open Font License).
+val BigShoulders = FontFamily(
+    Font(R.font.big_shoulders, FontWeight.Bold, variationSettings = FontVariation.Settings(FontVariation.weight(700))),
+)
+val Jost = FontFamily(
+    Font(R.font.jost, FontWeight.ExtraLight, variationSettings = FontVariation.Settings(FontVariation.weight(200))),
+)
+val Orbitron = FontFamily(
+    Font(R.font.orbitron, FontWeight.Medium, variationSettings = FontVariation.Settings(FontVariation.weight(500))),
+)
+
 /**
  * Clock typefaces (Settings, Style). [scale] sizes each so its digits are about as tall as Doto's
  * (the photo cut-outs are placed for that height); [dy] nudges it down, in design px at size 360.
@@ -96,13 +107,18 @@ class ClockFace(
     val scale: Float,
     val spacing: Float,
     val dy: Float,
+    /** Size of the sample in Settings, for faces too wide for its tile. */
+    val tile: Float = 1f,
 )
 
 val CLOCK_FACES = listOf(
     ClockFace("dot", "Dot matrix", Doto, FontWeight.Black, 1f, -5f, 0f),
-    ClockFace("sans", "Bold", Inter, FontWeight.Bold, 0.95f, -14f, 18f),
-    ClockFace("thin", "Thin", Inter, FontWeight.ExtraLight, 0.95f, -10f, 20f),
-    ClockFace("mono", "Mono", SpaceMono, FontWeight.Bold, 0.95f, -20f, -48f),
+    // The ids are the ones saved in settings (they were Inter Bold, Inter Thin and Space Mono), so a saved
+    // choice carries over. Scale and dy were measured on the TV: digits about as tall as Doto's (Big Shoulders a touch
+    // taller, it is narrow), tops level with Doto's.
+    ClockFace("sans", "Tall", BigShoulders, FontWeight.Bold, 1f, 0f, 27f),
+    ClockFace("thin", "Thin", Jost, FontWeight.ExtraLight, 1f, 0f, -38f),
+    ClockFace("mono", "Wide", Orbitron, FontWeight.Medium, 1f, 0f, -12f, tile = .8f),
 )
 
 fun clockFace(id: String): ClockFace = CLOCK_FACES.firstOrNull { it.id == id } ?: CLOCK_FACES.first()

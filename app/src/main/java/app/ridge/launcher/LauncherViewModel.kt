@@ -275,6 +275,24 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
     /** Ridge can switch its Home button helper itself (it holds WRITE_SECURE_SETTINGS). */
     val canSwitchHome: Boolean = SelfSetup.canWriteSecureSettings(app)
 
+    private val _screensaver = MutableStateFlow(SelfSetup.isRidgeScreensaver(app))
+    /** Whether the TV's screensaver is Ridge's (Settings › Wallpaper). */
+    val screensaver: StateFlow<Boolean> = _screensaver.asStateFlow()
+
+    fun setScreensaver(on: Boolean) {
+        SelfSetup.setRidgeScreensaver(getApplication(), on)
+        _screensaver.value = SelfSetup.isRidgeScreensaver(getApplication())
+    }
+
+    private val _update = MutableStateFlow<String?>(null)
+    /** A newer Ridge on GitHub, such as "1.6.0", or null (Settings › TV settings, and a dot on the gear). */
+    val update: StateFlow<String?> = _update.asStateFlow()
+
+    fun checkForUpdate() {
+        _screensaver.value = SelfSetup.isRidgeScreensaver(getApplication())
+        viewModelScope.launch { _update.value = app.ridge.launcher.data.Updates.check(getApplication()) }
+    }
+
     fun setHomeButton(on: Boolean) {
         SelfSetup.setHomeWanted(getApplication(), on)
         _homeButton.value = HomeWatch.isOn(getApplication())

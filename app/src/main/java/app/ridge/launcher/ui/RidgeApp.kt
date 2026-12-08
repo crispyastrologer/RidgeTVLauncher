@@ -39,6 +39,8 @@ fun RidgeApp(vm: LauncherViewModel, homePresses: Int, previewSky: Condition?, de
     val track by vm.nowPlaying.track.collectAsStateWithLifecycle()
     val musicClosed by vm.nowPlaying.musicClosed.collectAsStateWithLifecycle()
     val artFallback by vm.artFallback.collectAsStateWithLifecycle()
+    val screensaver by vm.screensaver.collectAsStateWithLifecycle()
+    val update by vm.update.collectAsStateWithLifecycle()
     var showSettings by remember { mutableStateOf(false) }
     var showAllApps by remember { mutableStateOf(false) }
     var showLibrary by remember { mutableStateOf(false) }
@@ -87,7 +89,11 @@ fun RidgeApp(vm: LauncherViewModel, homePresses: Int, previewSky: Condition?, de
             val photo = rememberCurrentPhoto(s, weather, previewSky, now)
             val notificationPage: (() -> Unit)? = if (vm.notificationAccessPage != null) vm::openNotificationAccess else null
             val homeSwitch: ((Boolean) -> Unit)? = if (vm.canSwitchHome) vm::setHomeButton else null
-            CompositionLocalProvider(LocalIconStyle provides s.iconStyle, LocalNotificationAccess provides notificationPage, LocalHomeSwitch provides homeSwitch) {
+            val screensaverSwitch = if (vm.canSwitchHome) ScreensaverSwitch(screensaver, vm::setScreensaver) else null
+            CompositionLocalProvider(
+                LocalIconStyle provides s.iconStyle, LocalNotificationAccess provides notificationPage, LocalHomeSwitch provides homeSwitch,
+                LocalScreensaver provides screensaverSwitch, LocalUpdate provides update,
+            ) {
             HomeScreen(
                 settings = s,
                 dock = dock,

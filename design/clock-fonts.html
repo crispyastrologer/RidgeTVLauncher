@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Ridge clock fonts</title>
+<!-- Candidates for the big clock, all free (SIL Open Font License) on Google Fonts, over the scenes at 85% size.
+     Serve the repo root (python -m http.server) and open /design/clock-fonts.html. -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Doto:wght@900&family=Inter:wght@200;700&family=Space+Mono:wght@700&family=Space+Grotesk:wght@500&family=Big+Shoulders+Display:wght@700&family=Bricolage+Grotesque:opsz,wght@96,700&family=Unbounded:wght@400&family=Outfit:wght@300&family=Jost:wght@200&family=Instrument+Serif&family=Fraunces:opsz,wght@144,300&family=DM+Serif+Display&family=JetBrains+Mono:wght@200&family=Geist+Mono:wght@300&family=Michroma&family=Orbitron:wght@500&family=Syne:wght@700&family=Sora:wght@200&display=swap">
+<style>
+  body { margin:0; background:#0c0c0d; color:#e8e8e6; font:14px 'Space Mono',monospace; }
+  header { padding:18px 28px 6px; } header b { letter-spacing:2px; text-transform:uppercase; } header p { color:#9a9a96; margin:6px 0 0; }
+  .grid { display:grid; grid-template-columns:repeat(2, 1fr); gap:22px; padding:22px 28px 40px; }
+  .card { position:relative; aspect-ratio:16/9; border-radius:14px; overflow:hidden; background:#222 center/cover; }
+  .card::after { content:''; position:absolute; inset:0; background:linear-gradient(180deg,rgba(0,0,0,.45),rgba(0,0,0,.1) 35%,rgba(0,0,0,.08) 60%,rgba(0,0,0,.6)); }
+  .t { position:absolute; left:0; right:0; top:17%; text-align:center; color:rgba(242,242,240,.85); z-index:1;
+       text-shadow:0 1px 8px rgba(0,0,0,.25); line-height:1; white-space:nowrap; }
+  .n { margin:8px 2px 0; display:flex; justify-content:space-between; color:#bdbdb8; }
+  .n span:last-child { color:#7d7d78; }
+  .now { color:#ffb46a !important; }
+</style>
+</head>
+<body>
+<header><b>Clock fonts</b><p>Each over a scene, at the new 85% size. Pick the ones you like by name.</p></header>
+<div class="grid" id="g"></div>
+<script>
+const S = '../app/src/main/assets/scenes/';
+const bgs = ['mountains-day', 'dunes-sunset', 'sea-dawn', 'skyline-night', 'sea-day', 'mountains-night'];
+// name, css font, size (in % of card width, so the digits come out about as tall as each other), note
+const fonts = [
+  ['Dot matrix (now)', "900 1em 'Doto'", 12.2, 'Doto'],
+  ['Bold (now)', "700 1em 'Inter'", 11.6, 'Inter Bold'],
+  ['Thin (now)', "200 1em 'Inter'", 11.6, 'Inter ExtraLight'],
+  ['Mono (now)', "700 1em 'Space Mono'", 11, 'Space Mono Bold'],
+  ['Space Grotesk', "500 1em 'Space Grotesk'", 11.8, 'geometric, a little quirky'],
+  ['Big Shoulders', "700 1em 'Big Shoulders Display'", 14.5, 'tall and condensed'],
+  ['Bricolage', "700 1em 'Bricolage Grotesque'", 11.6, 'warm, characterful sans'],
+  ['Unbounded', "400 1em 'Unbounded'", 9.6, 'wide and round'],
+  ['Outfit Light', "300 1em 'Outfit'", 12.4, 'clean geometric'],
+  ['Jost Thin', "200 1em 'Jost'", 12.4, 'Futura-like, airy'],
+  ['Sora Thin', "200 1em 'Sora'", 11, 'modern, open'],
+  ['Instrument Serif', "400 1em 'Instrument Serif'", 15.5, 'elegant serif'],
+  ['Fraunces', "300 1em 'Fraunces'", 12.6, 'soft old-style serif'],
+  ['DM Serif Display', "400 1em 'DM Serif Display'", 13, 'high-contrast serif'],
+  ['JetBrains Mono Thin', "200 1em 'JetBrains Mono'", 11.4, 'light monospace'],
+  ['Geist Mono', "300 1em 'Geist Mono'", 11.4, 'crisp monospace'],
+  ['Michroma', "400 1em 'Michroma'", 8.8, 'wide, technical'],
+  ['Orbitron', "500 1em 'Orbitron'", 10.4, 'futuristic'],
+  ['Syne', "700 1em 'Syne'", 11, 'bold, editorial'],
+];
+const g = document.getElementById('g');
+fonts.forEach(([name, font, size, note], i) => {
+  const wrap = document.createElement('div');
+  wrap.innerHTML = `<div class="card" style="background-image:url(${S}${bgs[i % bgs.length]}.jpg)"><div class="t">20:37</div></div>
+    <div class="n"><span class="${name.includes('(now)') ? 'now' : ''}">${i + 1}. ${name}</span><span>${note}</span></div>`;
+  const t = wrap.querySelector('.t');
+  t.style.font = font;
+  g.appendChild(wrap);
+  const fit = () => { t.style.fontSize = (wrap.clientWidth * size / 100 * 0.85 * 1.6) + 'px'; };
+  fit(); addEventListener('resize', fit);
+});
+</script>
+</body>
+</html>
