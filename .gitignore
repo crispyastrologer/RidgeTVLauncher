@@ -12,3 +12,8 @@ keystore.properties
 *.jks
 *.keystore
 dist/
+# Working images the README and scene scripts write each run
+design/screens/readme-photo-*.jpg
+design/screens/readme-scene-*.jpg
+design/screens/scene-clock-review.jpg
+design/screens/photo-clock-review.jpg

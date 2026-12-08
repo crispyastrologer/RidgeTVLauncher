@@ -32,10 +32,10 @@ OUT = os.path.join(ROOT, 'app', 'src', 'main', 'assets', 'scenes')
 SHEET = os.path.join(ROOT, 'design', 'screens', 'scene-clock-review.jpg')
 TIMES = ['dawn', 'day', 'sunset', 'night']
 # The chosen take of each scene, that the four times of day were made from.
-BASE = {'mountains': 'ref-4', 'dunes': 'ref-1', 'skyline': 'ref-2', 'sea': 'ref-2'}
+BASE = {'mountains': 'ref-4', 'dunes': 'ref-1', 'skyline': 'ref-3', 'sea': 'ref-2'}
 # Pictures that aren't a made variant: the household's own pictures the other three times were made from
 # (Skyline at night, Sea at sunset, Dunes by day and at night: the same drawing, the sun and moon on the left).
-SOURCE = {'skyline-night': 'skyline-ref-2.jpg', 'sea-sunset': 'sea-ref-2.jpg', 'dunes-night': 'dunes-night-own.jpg',
+SOURCE = {'skyline-night': 'skyline-ref-3.jpg', 'sea-sunset': 'sea-ref-2.jpg', 'dunes-night': 'dunes-night-own.jpg',
           'dunes-day': 'dunes-day-own.jpg'}
 # Crop window as fractions of the source (left, top, width); the height follows at 16:9.
 CROP = {}
@@ -46,12 +46,12 @@ REF = {'dunes': 'night'}
 # pictures.
 REF_REACH = {'dunes': (60, 120)}
 # The highest the land reaches (screen pixels): the edge is never looked for above it, where thin clouds are.
-LAND_TOP = {'dunes': 0, 'sea': 355, 'mountains': 290}
+LAND_TOP = {'dunes': 0, 'sea': 355, 'mountains': 290, 'skyline': 200}
 # How strong a change of colour counts as an edge: Dunes' far dunes are faint; Sea's sunset sky has faint bands.
-EDGE = {'dunes': 16, 'sea': 24, 'mountains': 12}
+EDGE = {'dunes': 16, 'sea': 24, 'mountains': 12, 'skyline': 18}
 # Scenes cut out by fill() rather than trace(), with the row from which everything is land (the sea's horizon
-# lies just below it), as the arch and the needle are too thin for the column trace.
-FILL = {'sea': 600, 'mountains': 660}
+# lies just below it), as the arch, the needle and Skyline's lamp are too thin for a column trace.
+FILL = {'sea': 600, 'mountains': 660, 'skyline': 790}
 # Suns moved after cropping, so they don't sit behind the digits: the box around the sun and its reflection on
 # the water (left, top, right, bottom) and how far it moves (right, down). Sea at sunset: from under the "7".
 MOVE_SUN = {'sea-sunset': (1238, 380, 1518, 1040, 340, 0)}
@@ -213,15 +213,16 @@ SPOTS = {
     'sea-day': {'sun': (1597, 165, 36)},
     'sea-night': {'sun': (1718, 574, 36)},
     'sea-sunset': {'sun': (1718, 521, 79)},
-    'skyline-dawn': {'sun': (1866, 574, 24), 'lights': 'street'},
-    'skyline-day': {'sun': (1866, 436, 20), 'lights': [(812, 590), (978, 647), (1342, 773), (1437, 773)]},
+    'skyline-dawn': {'lights': 'street'},
+    'skyline-day': {'lights': [(915, 660)]},
     'skyline-night': {'stars': 'none', 'lights': 'street'},
-    'skyline-sunset': {'sun': (1866, 576, 28), 'lights': 'street'},
+    'skyline-sunset': {'lights': 'street'},
 }
-# Skyline's lights when its street lamps are on: the doorway, the sign, the four lamps down the street, the
-# taxi's roof lights and headlights (not the big lamp: its head sits by the clock's digits, under its glow).
-STREET = [(812, 590), (978, 647), (1008, 573), (1215, 652), (1290, 625), (1447, 583),
-          (1367, 728), (1342, 773), (1437, 773)]
+# Skyline's lights when its street lamps are on: the big lamp (in front of the clock), the doorway, the sign, the
+# notice board and the kiosk, the four lamps down the street, the taxi's roof light and headlights. The sun is in the
+# fog in every picture, so there is no sun glow.
+STREET = [(1202, 234), (915, 660), (1075, 645), (998, 684), (1043, 712), (1104, 571), (1505, 582), (1363, 622),
+          (1296, 646), (1425, 715), (1412, 765), (1496, 756)]
 # Open water as a band of the screen (top, bottom): glints gather there under the sun or moon.
 WATER = {'mountains': (680, 1060), 'sea': (640, 930)}
 

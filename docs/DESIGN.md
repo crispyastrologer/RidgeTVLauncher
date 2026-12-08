@@ -49,7 +49,7 @@ Pictures, not vector layers: four places in four times of day (`assets/scenes/<s
 |---|---|
 | Mountains | restrained, per time: soft blues and blue-greys by day, lavender and blush at dawn, peach and rose over dusky blue at sunset, navy and indigo with an amber boat lantern at night (the household's own picture; no Gemini palette) |
 | Dunes | sand #AF6C4F, #C29367, #DDBF89, plum and charcoal shadows #583B40, #26272C |
-| Skyline | misty blues, a warm orange doorway and sign, amber street lamps and a taxi (the household's own picture; no Gemini palette) |
+| Skyline | fog in cool blues and greys over a low concrete wall, a warm orange doorway and sign, amber street lamps and a taxi (the household's own pictures; no Gemini palette) |
 | Sea | deep blue #143F83 through lilac #888CAF to peach #F6AD8A, foreground #1A2344 |
 
 Scrim over a scene: black at 45% at the top, 10% at 35% of the height, 8% at 60%, 60% at the bottom (lighter than a photo's; the pictures are calm and already darker below).
