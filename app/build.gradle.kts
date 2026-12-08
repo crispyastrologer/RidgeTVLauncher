@@ -21,8 +21,8 @@ android {
         applicationId = "app.ridge.launcher"
         minSdk = 30
         targetSdk = 35
-        versionCode = 13
-        versionName = "1.6.1"
+        versionCode = 14
+        versionName = "1.6.2"
         // Trakt and TMDB keys for the Library, from keystore.properties (git-ignored). Blank id: the Library is hidden. The secret is optional (newer Trakt apps have none).
         buildConfigField("String", "TRAKT_ID", "\"${keystore.getProperty("traktClientId", "")}\"")
         buildConfigField("String", "TRAKT_SECRET", "\"${keystore.getProperty("traktClientSecret", "")}\"")
