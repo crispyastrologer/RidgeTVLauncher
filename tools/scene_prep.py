@@ -32,22 +32,26 @@ OUT = os.path.join(ROOT, 'app', 'src', 'main', 'assets', 'scenes')
 SHEET = os.path.join(ROOT, 'design', 'screens', 'scene-clock-review.jpg')
 TIMES = ['dawn', 'day', 'sunset', 'night']
 # The chosen take of each scene, that the four times of day were made from.
-BASE = {'mountains': 'ref-2', 'dunes': 'ref-1', 'skyline': 'ref-2', 'sea': 'ref-2'}
+BASE = {'mountains': 'ref-4', 'dunes': 'ref-1', 'skyline': 'ref-2', 'sea': 'ref-2'}
 # Pictures that aren't a made variant: the household's own pictures the other three times were made from
-# (Skyline at night, Sea at sunset).
-SOURCE = {'skyline-night': 'skyline-ref-2.jpg', 'sea-sunset': 'sea-ref-2.jpg'}
+# (Skyline at night, Sea at sunset, Dunes by day and at night: the same drawing, the sun and moon on the left).
+SOURCE = {'skyline-night': 'skyline-ref-2.jpg', 'sea-sunset': 'sea-ref-2.jpg', 'dunes-night': 'dunes-night-own.jpg',
+          'dunes-day': 'dunes-day-own.jpg'}
 # Crop window as fractions of the source (left, top, width); the height follows at 16:9.
 CROP = {}
 # The picture whose sky the model reads best; its outline is used for all four times of that scene (snapped to
 # each picture's own edge), as the model takes warm dawn and sunset skies for land. The four share one drawing.
-REF = {'dunes': 'night', 'sea': 'day'}
+REF = {'dunes': 'night'}
 # How far above and below that outline each picture's own edge may lie: Dunes' far hills differ between its
-# pictures; Sea's arch and needle stand well above the model's outline, which runs along their base.
-REF_REACH = {'dunes': (60, 120), 'sea': (140, 60)}
+# pictures.
+REF_REACH = {'dunes': (60, 120)}
 # The highest the land reaches (screen pixels): the edge is never looked for above it, where thin clouds are.
-LAND_TOP = {'dunes': 0, 'sea': 355}
+LAND_TOP = {'dunes': 0, 'sea': 355, 'mountains': 290}
 # How strong a change of colour counts as an edge: Dunes' far dunes are faint; Sea's sunset sky has faint bands.
-EDGE = {'dunes': 16, 'sea': 24}
+EDGE = {'dunes': 16, 'sea': 24, 'mountains': 12}
+# Scenes cut out by fill() rather than trace(), with the row from which everything is land (the sea's horizon
+# lies just below it), as the arch and the needle are too thin for the column trace.
+FILL = {'sea': 600, 'mountains': 660}
 # Suns moved after cropping, so they don't sit behind the digits: the box around the sun and its reflection on
 # the water (left, top, right, bottom) and how far it moves (right, down). Sea at sunset: from under the "7".
 MOVE_SUN = {'sea-sunset': (1238, 380, 1518, 1040, 340, 0)}
@@ -128,6 +132,45 @@ def trace(img: Image.Image, alpha: np.ndarray, up: int = 60, down: int = 120, ed
     return np.clip((ys - line[None, :]) / 1.5 + 0.5, 0, 1)
 
 
+def grow(seed: np.ndarray, open_: np.ndarray) -> np.ndarray:
+    """Everything in [open_] that a 4-neighbour path through [open_] links to [seed]."""
+    reached = seed & open_
+    while True:
+        n = reached.copy()
+        n[1:] |= reached[:-1]
+        n[:-1] |= reached[1:]
+        n[:, 1:] |= reached[:, :-1]
+        n[:, :-1] |= reached[:, 1:]
+        n &= open_
+        if (n == reached).all():
+            return reached
+        reached = n
+
+
+def fill(img: Image.Image, edge: float, ceiling: int, floor: int) -> np.ndarray:
+    """For thin shapes a column trace smooths away (Sea's arch and needle): the sky is everything linked to
+    the top of the picture without crossing a change of colour of [edge] or more; the land is what is left
+    and touches [floor] (stars and thin clouds don't). Above [ceiling] is always sky, from [floor] down land."""
+    a = np.asarray(img.filter(ImageFilter.GaussianBlur(1.2)), dtype=np.float32)
+    h, w = a.shape[:2]
+    diff = np.zeros((h, w), np.float32)
+    diff[1:-1] = np.abs(a[2:] - a[:-2]).sum(axis=2)
+    across = np.zeros((h, w), np.float32)
+    across[:, 1:-1] = np.abs(a[:, 2:] - a[:, :-2]).sum(axis=2)
+    open_ = np.maximum(diff, across) < edge
+    open_[:ceiling] = True
+    open_[floor:] = False
+    top = np.zeros((h, w), bool)
+    top[0] = True
+    sky = grow(top, open_)
+    bottom = np.zeros((h, w), bool)
+    bottom[floor:] = True
+    land = grow(bottom, ~sky)
+    # A soft pixel at the edge, as drawn art has.
+    m = Image.fromarray((land * 255).astype(np.uint8), 'L').filter(ImageFilter.GaussianBlur(0.8))
+    return np.asarray(m, dtype=np.float32) / 255
+
+
 def snap(img: Image.Image, alpha: np.ndarray, reach: int = 18) -> np.ndarray:
     """The model's skyline is a little rough; drawn art has a crisp edge. In each column, move the line to
     the strongest change of colour within [reach] pixels of it, then build the mask again from that line."""
@@ -159,13 +202,13 @@ SCALE = pm.W / GW
 # patch of sky for stars (the model doesn't see sky between the towers).
 SPOTS = {
     'dunes-dawn': {'sun': (1680, 608, 100)},
-    'dunes-day': {'sun': (1728, 600, 72)},
-    'dunes-night': {'sun': (1740, 568, 40), 'lights': 'auto'},
+    'dunes-day': {'sun': (433, 328, 40)},
+    'dunes-night': {'sun': (188, 562, 34), 'lights': [(96, 693), (838, 713), (882, 725), (1084, 786), (1149, 748), (1176, 739), (1757, 696), (1795, 695)]},
     'dunes-sunset': {'sun': (1660, 592, 120)},
-    'mountains-dawn': {'sun': (1672, 432, 40)},
-    'mountains-day': {'sun': (1668, 384, 48)},
-    'mountains-night': {'sun': (1752, 420, 33), 'lights': [(1436, 764)]},
-    'mountains-sunset': {'sun': (1712, 392, 72)},
+    'mountains-dawn': {'sun': (1426, 457, 42)},
+    'mountains-day': {'sun': (1475, 193, 35)},
+    'mountains-night': {'sun': (1480, 352, 28), 'lights': [(992, 725)]},
+    'mountains-sunset': {'sun': (1416, 455, 50)},
     'sea-dawn': {'sun': (1680, 600, 67)},
     'sea-day': {'sun': (1597, 165, 36)},
     'sea-night': {'sun': (1718, 574, 36)},
@@ -180,7 +223,7 @@ SPOTS = {
 STREET = [(812, 590), (978, 647), (1008, 573), (1215, 652), (1290, 625), (1447, 583),
           (1367, 728), (1342, 773), (1437, 773)]
 # Open water as a band of the screen (top, bottom): glints gather there under the sun or moon.
-WATER = {'mountains': (705, 1060), 'sea': (640, 930)}
+WATER = {'mountains': (680, 1060), 'sea': (640, 930)}
 
 
 def local_max(a: np.ndarray, k: int) -> np.ndarray:
@@ -296,7 +339,12 @@ def main():
         for t in TIMES:
             key = f'{scene}-{t}'
             img = images[key]
-            alpha = trace(img, ref, *REF_REACH[scene], edge=EDGE[scene], ceiling=LAND_TOP[scene]) if scene in REF else snap(img, pm.skyline_mask(pm.sky_probability(model, processor, img) < 0.5))
+            if scene in FILL:
+                alpha = fill(img, EDGE[scene], LAND_TOP[scene], FILL[scene])
+            elif scene in REF:
+                alpha = trace(img, ref, *REF_REACH[scene], edge=EDGE[scene], ceiling=LAND_TOP[scene])
+            else:
+                alpha = snap(img, pm.skyline_mask(pm.sky_probability(model, processor, img) < 0.5))
             alphas[key] = alpha
             found[key] = spots(model, processor, img, scene, t, seed=len(found) + 1)
             # How bright the sky is behind the clock (0 to 1): the app shades bright skies so white digits read.

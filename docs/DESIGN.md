@@ -47,7 +47,7 @@ Fonts (Google Fonts): Doto 900 for the clock (or Big Shoulders Display 700, Jost
 Pictures, not vector layers: four places in four times of day (`assets/scenes/<scene>-<time>.jpg`, 1920 × 1080). Style: minimal flat vector illustration, soft gradients, gentle haze between layers, a faint grain, no outlines; open sky in the upper half, the skyline at about 40 to 45% of the height, the sun or moon in the outer right quarter, a calm darker bottom quarter for the dock. Prompts and palettes are in `tools/scene_gen.py` and `design/scene-lab/prompts.md`.
 | Scene | Palette |
 |---|---|
-| Mountains | coral #FE696B to peach #FEB6A8 sky, lavender #9B97B0 and slate #445C80 ranges, navy lake #314E70 to #041D3B |
+| Mountains | restrained, per time: soft blues and blue-greys by day, lavender and blush at dawn, peach and rose over dusky blue at sunset, navy and indigo with an amber boat lantern at night (the household's own picture; no Gemini palette) |
 | Dunes | sand #AF6C4F, #C29367, #DDBF89, plum and charcoal shadows #583B40, #26272C |
 | Skyline | misty blues, a warm orange doorway and sign, amber street lamps and a taxi (the household's own picture; no Gemini palette) |
 | Sea | deep blue #143F83 through lilac #888CAF to peach #F6AD8A, foreground #1A2344 |
