@@ -50,7 +50,23 @@ class HomeWatch : AccessibilityService() {
 
     override fun onInterrupt() = Unit
 
-    override fun onServiceConnected() { running = this }
+    override fun onServiceConnected() {
+        running = this
+        afterUpdate()
+    }
+
+    /**
+     * Installing a new Ridge stops it, and the TV shows Google's home before this watch is back, so the
+     * jump above never sees it. When the watch comes back within two minutes of Ridge being updated
+     * (once per update), open Ridge straight away.
+     */
+    private fun afterUpdate() {
+        val updated = runCatching { packageManager.getPackageInfo(packageName, 0).lastUpdateTime }.getOrNull() ?: return
+        val prefs = getSharedPreferences("home_watch", MODE_PRIVATE)
+        if (prefs.getLong("seen_update", 0L) == updated) return
+        prefs.edit().putLong("seen_update", updated).apply()
+        if (System.currentTimeMillis() - updated in 0..120_000) openRidge()
+    }
 
     override fun onDestroy() {
         if (running === this) running = null
