@@ -48,11 +48,20 @@ import kotlinx.coroutines.withContext
 @OptIn(ExperimentalCoroutinesApi::class)
 class LauncherViewModel(app: Application) : AndroidViewModel(app) {
     private val repo = SettingsRepository(app)
-    init { Trakt.init(app); Scrobbler.init(app) }
+    init {
+        Trakt.init(app); Scrobbler.init(app)
+    }
     private val history = RidgeDatabase.get(app).history()
 
     val settings: StateFlow<LauncherSettings?> =
         repo.settings.stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    init {
+        // The Library's Trakt lists, fetched behind the home screen for each profile that comes in, so they're ready.
+        viewModelScope.launch(Dispatchers.IO) {
+            settings.filterNotNull().map { it.activeProfileId }.distinctUntilChanged().collect { runCatching { Trakt.preload(it) } }
+        }
+    }
 
     private val _apps = MutableStateFlow<List<LaunchableApp>>(emptyList())
     val apps: StateFlow<List<LaunchableApp>> = _apps.asStateFlow()
@@ -109,13 +118,46 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
                     prints.take(i).any { (_, _, earlier) -> earlier.indices.sumOf { kotlin.math.abs(earlier[it] - print[it]) } / print.size < 6 }
                 }.map { it.first }
             }
-        borrowed.forEach { item ->
-            android.util.Log.i("RidgeMedia", "dropping a borrowed picture (${item.packageName})")
+        // Prime Video's tall posters (saved before 1.6.4): dropped, so the card finds a wide picture instead.
+        val tall = items.filter { it.packageName == app.ridge.launcher.media.PrimeTitles.PACKAGE && it.artPath != null && it !in borrowed &&
+            app.ridge.launcher.media.MediaListener.isTallPicture(it.artPath!!) }
+        val dropped = borrowed + tall
+        dropped.forEach { item ->
+            android.util.Log.i("RidgeMedia", "dropping a borrowed or tall picture (${item.packageName})")
             runCatching { java.io.File(item.artPath!!).delete() }
         }
-        if (borrowed.isEmpty()) return false
-        viewModelScope.launch(Dispatchers.IO) { borrowed.forEach { history.upsert(it.copy(artPath = null)) } }
+        if (dropped.isEmpty()) return false
+        viewModelScope.launch(Dispatchers.IO) { dropped.forEach { history.upsert(it.copy(artPath = null)) } }
         return true
+    }
+
+    /** Season cards already asked about this run, so each is looked up once. */
+    private val seasonTried = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
+
+    /**
+     * Prime Video cards saved before 1.6.4 carry the season's name ("INVINCIBLE - SEASON 4") and no episode.
+     * For a profile on Trakt, the episode paused there names the card again ("Invincible", "S4 E3 · ...").
+     * True when something changed.
+     */
+    private suspend fun nameSeasonCards(items: List<HistoryItem>): Boolean {
+        val season = Regex("""^(.+?\S)[\s:\-–—,.]+(?:season|series)\s*(\d+)$""", RegexOption.IGNORE_CASE)
+        var changed = false
+        items.filter { it.packageName == app.ridge.launcher.media.PrimeTitles.PACKAGE && it.subtitle.isNullOrBlank() && it.profileId in Trakt.accounts.value }
+            .forEach { item ->
+                val m = season.find(item.title) ?: return@forEach
+                if (!seasonTried.add(item.profileId + item.title)) return@forEach
+                // Played since: the new card names the episode, so the old season card goes.
+                if (items.any { it.packageName == item.packageName && it.profileId == item.profileId && !it.subtitle.isNullOrBlank() && app.ridge.launcher.ui.sameTitle(it.title) == app.ridge.launcher.ui.sameTitle(item.title) }) {
+                    history.remove(item.profileId, item.packageName, item.title); changed = true; return@forEach
+                }
+                val p = Trakt.pausedEpisode(item.profileId, m.groupValues[1], m.groupValues[2].toInt()) ?: return@forEach
+                val sub = "S${p.season} E${p.number}" + if (p.title.isNotBlank()) " · ${p.title}" else ""
+                android.util.Log.i("RidgeMedia", "named a Prime season card from Trakt: $sub")
+                history.remove(item.profileId, item.packageName, item.title)
+                history.upsert(item.copy(title = p.show, subtitle = sub))
+                changed = true
+            }
+        return changed
     }
 
     private val prints = java.util.concurrent.ConcurrentHashMap<String, Pair<Long, IntArray>>()
@@ -139,6 +181,7 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
             historyItems.collectLatest { items ->
                 withContext(Dispatchers.IO) {
                     if (dropBorrowedPictures(items)) return@withContext   // the list comes again, repaired
+                    if (nameSeasonCards(items)) return@withContext
                     val cutoff = System.currentTimeMillis() - 30L * 24 * 60 * 60 * 1000
                     val finished = items.filter { !it.isOpened && it.finished && it.updatedAt > cutoff }.distinctBy { it.title }.take(6)
                     _upNext.value = finished.mapNotNull { UpNext.next(getApplication(), it) }
@@ -289,6 +332,8 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
     val update: StateFlow<String?> = _update.asStateFlow()
 
     fun checkForUpdate() {
+        // The Library's Trakt lists, fetched behind the home screen so they're ready when it opens.
+        settings.value?.activeProfileId?.let { id -> viewModelScope.launch(Dispatchers.IO) { runCatching { Trakt.preload(id) } } }
         _screensaver.value = SelfSetup.isRidgeScreensaver(getApplication())
         viewModelScope.launch { _update.value = app.ridge.launcher.data.Updates.check(getApplication()) }
     }

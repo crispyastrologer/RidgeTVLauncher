@@ -28,10 +28,15 @@ data class TraktTitle(
     val runtime: Int?,
     val genres: List<String>,
     val listedAt: String,
-    /** Shows on Up next: the next unwatched episode and how far through the show the profile is. */
+    /** Shows on Keep watching: the episode to watch (next, or paused) and how far through the show the profile is. */
     val next: NextEpisode? = null,
+    /** Keep watching: how far into a paused film or episode, 0 to 1; null when it's the next episode to start. */
+    val progress: Float? = null,
+    /** Keep watching: the episode's still from TMDB (or the show's backdrop). */
+    val still: String? = null,
 )
 
+/** [watched] and [aired] are -1 when unknown (a paused episode). */
 data class NextEpisode(val season: Int, val number: Int, val title: String, val watched: Int, val aired: Int)
 
 /** A list in the Library's left column. [owner] is the Trakt user slug; null for the profile's own. */
@@ -55,10 +60,12 @@ object Trakt {
     /** Signed-in profiles by profile id. */
     val accounts: StateFlow<Map<String, TraktAccount>> = _accounts
     private var file: File? = null
+    private var saveDir: File? = null
 
     fun init(context: Context) {
         if (file != null) return
         file = File(context.filesDir, "trakt.json")
+        saveDir = File(context.cacheDir, "trakt")
         _accounts.value = runCatching {
             val o = JSONObject(file!!.readText())
             o.keys().asSequence().associateWith { id ->
@@ -140,13 +147,71 @@ object Trakt {
         return fresh.access
     }
 
-    /** Watchlist and Up next, then the profile's own lists, then lists it liked. */
+    // ------------------------------------------------------------ What the Library last showed, on disk
+
+    /** The lists as last fetched, so the Library opens at once even after a restart. */
+    fun savedLists(profileId: String): List<TraktList> = runCatching {
+        val a = JSONArray(File(saveDir, "$profileId/lists.json").readText())
+        (0 until a.length()).map { a.getJSONObject(it) }.map {
+            TraktList(it.getString("key"), it.getString("name"), it.optInt("count", -1), it.optLong("id").takeIf { n -> n > 0 },
+                it.optString("owner").takeIf { o -> o.isNotEmpty() }, it.optString("group"))
+        }
+    }.getOrDefault(emptyList())
+
+    /** A list's titles as last fetched; null when never. */
+    fun savedItems(profileId: String, key: String): List<TraktTitle>? = runCatching {
+        val a = JSONArray(File(saveDir, "$profileId/${key.replace(':', '_')}.json").readText())
+        (0 until a.length()).map { a.getJSONObject(it) }.map { o ->
+            val n = o.optJSONObject("next")?.let { NextEpisode(it.getInt("s"), it.getInt("e"), it.optString("t"), it.getInt("w"), it.getInt("a")) }
+            val g = o.optJSONArray("genres")
+            TraktTitle(o.getString("type"), o.getLong("id"), o.getString("title"), o.optInt("year").takeIf { it > 0 },
+                o.optString("imdb").takeIf { it.isNotEmpty() }, o.optLong("tmdb").takeIf { it > 0 }, o.optString("overview"),
+                o.optInt("runtime").takeIf { it > 0 }, g?.let { (0 until it.length()).map(it::getString) }.orEmpty(), o.optString("at"), n,
+                if (o.has("p")) o.getDouble("p").toFloat() else null, o.optString("still").takeIf { it.isNotEmpty() })
+        }
+    }.getOrNull()
+
+    private fun saveLists(profileId: String, lists: List<TraktList>) = write(profileId, "lists", JSONArray().apply {
+        lists.forEach { put(JSONObject().put("key", it.key).put("name", it.name).put("count", it.count).put("id", it.traktId ?: 0).put("owner", it.owner ?: "").put("group", it.group)) }
+    })
+
+    private fun saveItems(profileId: String, key: String, items: List<TraktTitle>) = write(profileId, key.replace(':', '_'), JSONArray().apply {
+        items.forEach { t ->
+            put(JSONObject().put("type", t.type).put("id", t.traktId).put("title", t.title).put("year", t.year ?: 0).put("imdb", t.imdb ?: "")
+                .put("tmdb", t.tmdb ?: 0).put("overview", t.overview).put("runtime", t.runtime ?: 0).put("genres", JSONArray(t.genres)).put("at", t.listedAt)
+                .put("still", t.still ?: "").apply {
+                    t.progress?.let { put("p", it.toDouble()) }
+                    t.next?.let { n -> put("next", JSONObject().put("s", n.season).put("e", n.number).put("t", n.title).put("w", n.watched).put("a", n.aired)) }
+                })
+        }
+    })
+
+    private fun write(profileId: String, name: String, a: JSONArray) {
+        runCatching { File(saveDir, profileId).apply { mkdirs() }.resolve("$name.json").writeText(a.toString()) }
+    }
+
+    private val lastPreload = java.util.concurrent.ConcurrentHashMap<String, Long>()
+
+    /**
+     * Fetches the lists, Keep watching and the watchlist in the background (at most every 10 minutes per
+     * profile), so the Library shows them at once when opened. Blocking.
+     */
+    fun preload(profileId: String) {
+        if (token(profileId) == null) return
+        val now = System.currentTimeMillis()
+        if (now - (lastPreload[profileId] ?: 0L) < 10 * 60_000L) return
+        lastPreload[profileId] = now
+        val lists = runCatching { lists(profileId) }.getOrDefault(emptyList())
+        lists.filter { it.key == "upnext" || it.key == "watchlist" }.forEach { runCatching { items(profileId, it) } }
+    }
+
+    /** Keep watching and the watchlist, then the profile's own lists, then lists it liked. */
     fun lists(profileId: String): List<TraktList> {
         val t = token(profileId) ?: return emptyList()
         _accounts.value[profileId]?.takeIf { it.username.isBlank() }?.let { a ->
             username(t).takeIf { it.isNotBlank() }?.let { save(_accounts.value + (profileId to a.copy(username = it))) }
         }
-        val out = mutableListOf(TraktList("watchlist", "Watchlist", -1, null, null, ""), TraktList("upnext", "Up next", -1, null, null, ""))
+        val out = mutableListOf(TraktList("upnext", "Keep watching", -1, null, null, ""), TraktList("watchlist", "Watchlist", -1, null, null, ""))
         runCatching {
             val a = JSONArray(get("/users/me/lists", t)!!)
             for (i in 0 until a.length()) a.getJSONObject(i).let {
@@ -160,6 +225,7 @@ object Trakt {
                 out += TraktList("liked:" + it.getJSONObject("ids").getLong("trakt"), it.getString("name"), it.optInt("item_count"), it.getJSONObject("ids").getLong("trakt"), owner, "Liked lists")
             }
         }
+        saveLists(profileId, out)
         return out
     }
 
@@ -169,11 +235,11 @@ object Trakt {
         return runCatching {
             when {
                 list.key == "watchlist" -> listOf("movies", "shows").flatMap { parse(JSONArray(get("/sync/watchlist/$it?extended=full", t)!!)) }
-                list.key == "upnext" -> upNext(t)
-                list.owner == null -> parse(JSONArray(get("/users/me/lists/${list.traktId}/items/movie,show?extended=full", t)!!))
-                else -> parse(JSONArray(get("/users/${list.owner}/lists/${list.traktId}/items/movie,show?extended=full", t)!!))
-            }.sortedByDescending { it.listedAt }
-        }.getOrNull()
+                list.key == "upnext" -> keepWatching(t)
+                list.owner == null -> parse(JSONArray(get("/users/me/lists/${list.traktId}/items/movie,show?extended=full", t)!!)).sortedByDescending { it.listedAt }
+                else -> parse(JSONArray(get("/users/${list.owner}/lists/${list.traktId}/items/movie,show?extended=full", t)!!)).sortedByDescending { it.listedAt }
+            }.let { if (list.key == "watchlist") it.sortedByDescending { t -> t.listedAt } else it }
+        }.getOrNull()?.also { saveItems(profileId, list.key, it) }
     }
 
     private fun parse(a: JSONArray): List<TraktTitle> = (0 until a.length()).mapNotNull { i ->
@@ -193,16 +259,77 @@ object Trakt {
         )
     }
 
+    /**
+     * Keep watching, as on trakt.tv: films and episodes paused part way (Trakt's playback progress), then
+     * shows with an aired episode still to watch. One card per show (a paused episode wins), most recent first.
+     */
+    private fun keepWatching(t: String): List<TraktTitle> {
+        val paused = runCatching {
+            val a = JSONArray(get("/sync/playback?extended=full", t)!!)
+            (0 until a.length()).mapNotNull { i ->
+                val e = a.getJSONObject(i)
+                val at = e.optString("paused_at")
+                val p = (e.optDouble("progress", 0.0) / 100).toFloat().coerceIn(0f, 1f)
+                when (e.optString("type")) {
+                    "movie" -> title("movie", e.getJSONObject("movie"), at).copy(progress = p)
+                    "episode" -> {
+                        val ep = e.getJSONObject("episode")
+                        val n = NextEpisode(ep.optInt("season"), ep.optInt("number"), ep.optString("title").takeIf { it != "null" }.orEmpty(), -1, -1)
+                        title("show", e.getJSONObject("show"), at, n).copy(progress = p)
+                    }
+                    else -> null
+                }
+            }.filter { it.progress!! in 0.01f..0.95f }
+        }.getOrDefault(emptyList())
+        val pausedShows = paused.filter { it.type == "show" }.map { it.traktId }.toSet()
+        val next = upNext(t).filter { it.traktId !in pausedShows }
+        val all = (paused.distinctBy { it.type + it.traktId } + next).sortedByDescending { it.listedAt }
+        // Each card's picture: the episode's still, else the show's or film's backdrop.
+        return inParallel(all) { item ->
+            val still = item.tmdb?.let { id ->
+                runCatching { if (item.next != null) Tmdb.episodeStill(id, item.next.season, item.next.number) else Tmdb.backdrop("movie", id) }.getOrNull()
+            }
+            item.copy(still = still)
+        }
+    }
+
+    private val pool = java.util.concurrent.Executors.newFixedThreadPool(8)
+
+    /** [f] over [items], eight at a time, in order; an item whose call fails is left out. */
+    private fun <A, B : Any> inParallel(items: List<A>, f: (A) -> B?): List<B> =
+        items.map { a -> pool.submit<B?> { runCatching { f(a) }.getOrNull() } }.mapNotNull { runCatching { it.get() }.getOrNull() }
+
+    /** A paused episode: the show's name on Trakt, the episode's number and title. */
+    data class PausedEpisode(val show: String, val season: Int, val number: Int, val title: String)
+
+    /**
+     * The episode of [show]'s [season] most recently paused on Trakt (from what Ridge sent, or another app),
+     * to name a Prime Video card that only knew its season. Null when none.
+     */
+    fun pausedEpisode(profileId: String, show: String, season: Int): PausedEpisode? {
+        val t = token(profileId) ?: return null
+        return runCatching {
+            val a = JSONArray(get("/sync/playback/episodes", t)!!)
+            (0 until a.length()).map { a.getJSONObject(it) }
+                .filter { norm(it.getJSONObject("show").optString("title")) == norm(show) && it.getJSONObject("episode").optInt("season") == season }
+                .maxByOrNull { it.optString("paused_at") }
+                ?.let { e ->
+                    val ep = e.getJSONObject("episode")
+                    PausedEpisode(e.getJSONObject("show").optString("title"), season, ep.optInt("number"), ep.optString("title").takeIf { it != "null" }.orEmpty())
+                }
+        }.getOrNull()
+    }
+
     /** Shows watched lately that have an aired episode still to watch, most recently watched first. */
     private fun upNext(t: String): List<TraktTitle> {
         val watched = JSONArray(get("/sync/watched/shows?extended=noseasons", t)!!)
         val recent = (0 until watched.length()).map { watched.getJSONObject(it) }
             .sortedByDescending { it.optString("last_watched_at") }.take(25)
-        return recent.mapNotNull { w ->
+        return inParallel(recent) { w ->
             val show = w.getJSONObject("show")
             val id = show.getJSONObject("ids").getLong("trakt")
-            val p = runCatching { JSONObject(get("/shows/$id/progress/watched?hidden=false&specials=false", t)!!) }.getOrNull() ?: return@mapNotNull null
-            val n = p.optJSONObject("next_episode") ?: return@mapNotNull null
+            val p = runCatching { JSONObject(get("/shows/$id/progress/watched?hidden=false&specials=false", t)!!) }.getOrNull() ?: return@inParallel null
+            val n = p.optJSONObject("next_episode") ?: return@inParallel null
             val full = runCatching { JSONObject(get("/shows/$id?extended=full", t)!!) }.getOrDefault(show)
             title("show", full, w.optString("last_watched_at"), NextEpisode(n.optInt("season"), n.optInt("number"), n.optString("title").takeIf { it != "null" }.orEmpty(), p.optInt("completed"), p.optInt("aired")))
         }

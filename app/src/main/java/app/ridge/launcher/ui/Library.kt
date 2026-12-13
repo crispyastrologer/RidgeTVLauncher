@@ -83,7 +83,7 @@ import java.util.Locale
 
 private const val STREMIO = "com.stremio.one"
 
-/** What the Library last showed per profile, so it opens at once and refreshes behind. */
+/** What the Library last showed per profile, so it opens at once and refreshes behind (Trakt keeps a copy on disk too). */
 private object LibraryCache {
     val lists = HashMap<String, List<TraktList>>()
     val items = HashMap<String, List<TraktTitle>>()
@@ -195,9 +195,9 @@ private fun LibraryBody(
     val scope = rememberCoroutineScope()
     val country = watchCountry(settings)
     val hasStremio = apps.any { it.packageName == STREMIO }
-    var lists by remember { mutableStateOf(LibraryCache.lists[profileId].orEmpty()) }
-    var listKey by remember { mutableStateOf("watchlist") }
-    var items by remember(listKey) { mutableStateOf(LibraryCache.items["$profileId/$listKey"]) }
+    var lists by remember { mutableStateOf(LibraryCache.lists[profileId] ?: Trakt.savedLists(profileId)) }
+    var listKey by remember { mutableStateOf("upnext") }
+    var items by remember(listKey) { mutableStateOf(LibraryCache.items["$profileId/$listKey"] ?: Trakt.savedItems(profileId, listKey)) }
     var failed by remember(listKey) { mutableStateOf(false) }
     val info = remember { mutableStateMapOf<Long, TmdbInfo>() }
     var kind by remember { mutableStateOf("all") }
@@ -245,7 +245,7 @@ private fun LibraryBody(
                 Modifier.verticalScroll(rememberScrollState()).focusRestorer().focusGroup(),
                 verticalArrangement = Arrangement.spacedBy(8.px),
             ) {
-                val all = lists.ifEmpty { listOf(TraktList("watchlist", "Watchlist", -1, null, null, ""), TraktList("upnext", "Up next", -1, null, null, "")) }
+                val all = lists.ifEmpty { listOf(TraktList("upnext", "Keep watching", -1, null, null, ""), TraktList("watchlist", "Watchlist", -1, null, null, "")) }
                 var lastGroup = ""
                 all.forEachIndexed { i, l ->
                     if (l.group.isNotEmpty() && l.group != lastGroup) {
@@ -265,13 +265,13 @@ private fun LibraryBody(
         Box(Modifier.padding(start = 552.px, top = 64.px, bottom = 64.px).width(1.px).fillMaxHeight().background(Color(0x1AFFFFFF)))
         // Right: filters and posters.
         Column(Modifier.padding(start = 616.px, end = 96.px, top = 58.px).fillMaxSize()) {
-            Sans(lists.firstOrNull { it.key == listKey }?.name ?: if (listKey == "upnext") "Up next" else "Watchlist", 52)
+            Sans(lists.firstOrNull { it.key == listKey }?.name ?: if (listKey == "upnext") "Keep watching" else "Watchlist", 52)
             Spacer(Modifier.height(12.px))
             val desc = when {
                 failed -> "Couldn't reach Trakt. Check the TV's connection."
                 items == null -> "Loading from Trakt…"
                 shown.isEmpty() -> "Nothing here" + if (onMyApps) " on your apps." else "."
-                listKey == "upnext" -> "Shows you're part way through. OK shows where to watch the next one."
+                listKey == "upnext" -> "What you paused, and the next episode of shows you're watching. OK shows where to watch it."
                 else -> "${shown.size} titles, newest first. OK shows where to watch it."
             }
             Mono(desc, 17, color = Ink.Muted, tracking = 1.5)
@@ -286,8 +286,9 @@ private fun LibraryBody(
             Spacer(Modifier.height(20.px))
             // A new list or filter starts the grid afresh, so it never restores focus to a poster that's gone.
             key(listKey, kind, onMyApps) {
+                val wide = listKey == "upnext"
                 LazyVerticalGrid(
-                    columns = GridCells.Fixed(6),
+                    columns = GridCells.Fixed(if (wide) 3 else 6),
                     modifier = Modifier.fillMaxWidth().focusRequester(gridFocus).focusRestorer(),
                     contentPadding = PaddingValues(top = 16.px, bottom = 120.px, start = 8.px, end = 8.px),
                     verticalArrangement = Arrangement.spacedBy(30.px),
@@ -295,7 +296,9 @@ private fun LibraryBody(
                 ) {
                     itemsIndexed(shown, key = { _, t -> t.type + t.traktId }) { _, t ->
                         val i = info[t.traktId]
-                        Poster(t, i, i?.let { Tmdb.installedApps(it.providers, apps) }.orEmpty(), onClick = { open = t })
+                        val carriers = i?.let { Tmdb.installedApps(it.providers, apps) }.orEmpty()
+                        if (wide) WideCard(t, t.still ?: i?.backdrop, carriers, onClick = { open = t })
+                        else Poster(t, i, carriers, onClick = { open = t })
                     }
                 }
             }
@@ -378,6 +381,70 @@ private fun Poster(t: TraktTitle, info: TmdbInfo?, carriers: List<LaunchableApp>
     }
 }
 
+/** "42% · 1h 5m left", or for a show's next episode "3 of 8 watched · 5 left". */
+private fun progressLine(t: TraktTitle): String {
+    t.progress?.let { p ->
+        val left = t.runtime?.let { ((1 - p) * it).toInt().coerceAtLeast(1) }
+        return "${(p * 100).toInt()}%" + (left?.let { " · " + (if (it >= 60) "${it / 60}h ${it % 60}m" else "$it min") + " left" } ?: "")
+    }
+    val n = t.next ?: return ""
+    return if (n.aired > 0) "${n.watched} of ${n.aired} watched · ${n.aired - n.watched} left" else ""
+}
+
+/**
+ * A Keep watching card, as on trakt.tv: the episode's still (or the film's backdrop), a progress bar along
+ * the bottom (how far into a paused title, or through the show), then the show, the episode and what's left.
+ */
+@Composable
+private fun WideCard(t: TraktTitle, picture: String?, carriers: List<LaunchableApp>, onClick: () -> Unit) {
+    val source = remember { MutableInteractionSource() }
+    val focused by source.collectIsFocusedAsState()
+    val scale by animateFloatAsState(if (focused) 1.05f else 1f, tween(160), label = "wide")
+    val shape = RoundedCornerShape(18.px)
+    val bar = t.progress ?: t.next?.takeIf { it.aired > 0 }?.let { it.watched.toFloat() / it.aired }
+    Column(Modifier.zIndex(if (focused) 1f else 0f).clickable(interactionSource = source, indication = null, onClick = onClick)) {
+        Box(
+            Modifier.width(384.px).height(216.px)
+                .graphicsLayer { scaleX = scale; scaleY = scale }
+                .border(if (focused) 4.px else 1.px, if (focused) Ink.Paper else Ink.LineSoft, shape)
+                .padding(if (focused) 4.px else 1.px)
+                .clip(shape)
+                .background(Brush.verticalGradient(listOf(Color(0xFF2A2B2E), Color(0xFF141416)))),
+        ) {
+            val art = rememberArt(picture)
+            if (art != null) Image(art, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+            else BasicText(
+                t.title, Modifier.align(Alignment.BottomStart).padding(16.px), maxLines = 2, overflow = TextOverflow.Ellipsis,
+                style = TextStyle(fontFamily = Inter, fontWeight = FontWeight.SemiBold, fontSize = 24.tx, color = Ink.Paper),
+            )
+            Box(Modifier.fillMaxSize().background(Brush.verticalGradient(.6f to Color.Transparent, 1f to Color(0x99000000))))
+            if (t.progress != null) {
+                Mono("Paused", 13, color = Ink.Paper, modifier = Modifier.align(Alignment.TopStart).padding(12.px)
+                    .clip(RoundedCornerShape(percent = 50)).background(Color(0x99000000)).padding(horizontal = 12.px, vertical = 5.px))
+            }
+            Row(Modifier.align(Alignment.TopEnd).padding(10.px), horizontalArrangement = Arrangement.spacedBy(4.px)) {
+                carriers.take(2).forEach { a ->
+                    Box(Modifier.size(34.px).clip(CircleShape).border(1.px, Color(0x4DFFFFFF), CircleShape)) { AppIcon(a, Modifier.fillMaxSize()) }
+                }
+            }
+            if (bar != null) {
+                Box(Modifier.align(Alignment.BottomStart).padding(horizontal = 14.px, vertical = 12.px).fillMaxWidth().height(5.px)
+                    .clip(RoundedCornerShape(3.px)).background(Color(0x40FFFFFF))) {
+                    Box(Modifier.fillMaxHeight().fillMaxWidth(bar.coerceIn(.02f, 1f)).background(Ink.Accent))
+                }
+            }
+        }
+        Spacer(Modifier.height(12.px))
+        Sans(t.title, 22, color = if (focused) Ink.Paper else Ink.Grey, weight = FontWeight.Medium, modifier = Modifier.width(384.px))
+        Spacer(Modifier.height(4.px))
+        val episode = t.next?.let { n -> "S${n.season} E${n.number}" + if (n.title.isNotBlank()) " · ${n.title}" else "" }
+            ?: listOfNotNull(t.year?.toString(), "Film").joinToString(" · ")
+        Mono(episode, 15, color = Ink.Grey, tracking = 1.2, ellipsis = true, modifier = Modifier.width(384.px))
+        Spacer(Modifier.height(2.px))
+        Mono(progressLine(t), 14, color = Ink.Muted, tracking = 1.5, ellipsis = true, modifier = Modifier.width(384.px))
+    }
+}
+
 @Composable
 private fun rememberArt(url: String?) = produceState(url?.let { CardArt.cached(it) }, url) {
     if (value == null && url != null) value = withContext(Dispatchers.IO) { CardArt.load(url) }
@@ -434,14 +501,29 @@ private fun Detail(
                         .padding(horizontal = 28.px, vertical = 22.px),
                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(18.px),
                 ) {
-                    Mono("Next", 16, color = Ink.Accent)
+                    Mono(if (t.progress != null) "Resume" else "Next", 16, color = Ink.Accent)
                     Sans("S${n.season} E${n.number}" + if (n.title.isNotBlank()) " · ${n.title}" else "", 26, weight = FontWeight.Medium)
-                    if (n.aired > 0) {
+                    if (t.progress != null) {
+                        Box(Modifier.width(220.px).height(6.px).clip(RoundedCornerShape(3.px)).background(Color(0x2EFFFFFF))) {
+                            Box(Modifier.fillMaxHeight().fillMaxWidth(t.progress).background(Ink.Accent))
+                        }
+                        Mono("${(t.progress * 100).toInt()}% watched", 15, color = Ink.Muted)
+                    } else if (n.aired > 0) {
                         Box(Modifier.width(220.px).height(6.px).clip(RoundedCornerShape(3.px)).background(Color(0x2EFFFFFF))) {
                             Box(Modifier.fillMaxHeight().fillMaxWidth(n.watched.toFloat() / n.aired).background(Ink.Accent))
                         }
                         Mono("${n.watched} of ${n.aired}", 15, color = Ink.Muted)
                     }
+                }
+            }
+            if (t.next == null && t.progress != null) {
+                Spacer(Modifier.height(30.px))
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(18.px)) {
+                    Mono("Resume", 16, color = Ink.Accent)
+                    Box(Modifier.width(220.px).height(6.px).clip(RoundedCornerShape(3.px)).background(Color(0x2EFFFFFF))) {
+                        Box(Modifier.fillMaxHeight().fillMaxWidth(t.progress).background(Ink.Accent))
+                    }
+                    Mono(progressLine(t), 15, color = Ink.Muted)
                 }
             }
             Spacer(Modifier.height(40.px))

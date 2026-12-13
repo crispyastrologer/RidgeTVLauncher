@@ -61,6 +61,14 @@ object Tmdb {
             ?.takeIf { it.startsWith("/") }?.let { IMG + "w780" + it }
     }
 
+    /** A film's or show's wide backdrop by TMDB id ("movie" or "tv"). */
+    fun backdrop(kind: String, id: Long): String? {
+        if (!available) return null
+        return get("https://api.themoviedb.org/3/$kind/$id?api_key=${BuildConfig.TMDB_KEY}")
+            ?.let { runCatching { JSONObject(it).optString("backdrop_path") }.getOrNull() }
+            ?.takeIf { it.startsWith("/") }?.let { IMG + "w780" + it }
+    }
+
     /** The backdrop of the best-known film with exactly this title (punctuation and case aside), if any. */
     fun filmBackdrop(title: String): String? {
         if (!available) return null
