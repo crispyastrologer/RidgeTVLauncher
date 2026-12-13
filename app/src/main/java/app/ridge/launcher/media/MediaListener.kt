@@ -134,11 +134,11 @@ class MediaListener : NotificationListenerService() {
         val pkg = MusicMode.owner(applicationContext, c.packageName)
         // YouTube Music on Google TV sends songs with empty title and artist, only the cover and length.
         // Music still counts: it's saved under the app's own name, with the cover of whatever played last.
-        val named = prime?.name ?: (meta.getString(MediaMetadata.METADATA_KEY_TITLE)
+        val named = prime?.cardTitle ?: (meta.getString(MediaMetadata.METADATA_KEY_TITLE)
             ?: meta.getString(MediaMetadata.METADATA_KEY_DISPLAY_TITLE))?.trim()?.takeIf { it.isNotEmpty() }
         val anonymousMusic = named == null && pkg != c.packageName
         val title = named ?: (if (anonymousMusic) appLabel(pkg) else null) ?: return skip("no title")
-        val subtitle = if (prime != null) null else listOf(
+        val subtitle = if (prime != null) prime.cardSubtitle else listOf(
             MediaMetadata.METADATA_KEY_DISPLAY_SUBTITLE, MediaMetadata.METADATA_KEY_ARTIST, MediaMetadata.METADATA_KEY_ALBUM,
         ).firstNotNullOfOrNull { k -> meta.getString(k)?.trim()?.takeIf { it.isNotEmpty() && it != title } }
         // Prime Video sends no running time (-1); its page has one.
@@ -175,7 +175,7 @@ class MediaListener : NotificationListenerService() {
             // another video's (saved before the fix above).
             val saved = existing?.artPath?.takeIf { File(it).exists() }?.takeUnless { path ->
                 checkSaved && print != null && BitmapFactory.decodeFile(path)?.let { !similar(fingerprint(it), print) } == true
-            }
+            }?.takeUnless { prime != null && isTallPicture(it) }   // Prime's tall poster, saved before 1.6.4
             val art = (if (anonymousMusic) null else saved)
                 ?: (if (stalePicture) null else saveArt(pkg, title, bitmap, artUri)) ?: existing?.artPath
             // At the end of an episode some apps (Disney+) report the same episode again at 0:00. Without
@@ -260,6 +260,13 @@ class MediaListener : NotificationListenerService() {
 
     companion object {
         private const val TAG = "RidgeMedia"
+
+        /** True for a portrait picture (a poster), which looks lost on a wide Keep watching card. */
+        fun isTallPicture(path: String): Boolean = runCatching {
+            val o = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            BitmapFactory.decodeFile(path, o)
+            o.outHeight > o.outWidth
+        }.getOrDefault(false)
         private val RECORDED_STATES = setOf(PlaybackState.STATE_PLAYING, PlaybackState.STATE_PAUSED, PlaybackState.STATE_BUFFERING)
 
         fun isGranted(context: Context): Boolean =

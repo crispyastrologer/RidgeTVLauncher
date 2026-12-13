@@ -14,8 +14,10 @@ object PrimeTitles {
     private const val PREFIX = "amzn1.dv.gti."
 
     /**
-     * [name] is what Keep watching shows. For Trakt: an episode's [show], [season] and [episode] (an episode's
-     * id opens its season's page, which lists each episode by id), or a film's [year] and [minutes].
+     * [name] is the page's name ("Red One", or "INVINCIBLE - SEASON 4" for an episode: an episode's id opens
+     * its season's page, which lists each episode by id). An episode also has its [show], [season], [episode]
+     * and [episodeName]; a film its [year] and [minutes]. [imageUrl] is a wide picture: the episode's still or
+     * the film's cover, not the tall poster the page shares.
      */
     data class Title(
         val name: String,
@@ -26,7 +28,14 @@ object PrimeTitles {
         val isMovie: Boolean = false,
         val year: Int? = null,
         val minutes: Int? = null,
-    )
+        val episodeName: String? = null,
+    ) {
+        /** Keep watching's title and subtitle: an episode under its show with "S4 E3 · Name", else the page's name. */
+        val cardTitle: String get() = if (show != null && episode != null) show else name
+        val cardSubtitle: String? get() = if (show != null && episode != null) {
+            listOfNotNull(season?.let { "S$it E$episode" } ?: "E$episode", episodeName?.takeIf { it.isNotBlank() }).joinToString(" · ")
+        } else null
+    }
 
     private val known = ConcurrentHashMap<String, Title>()
     private val pending = ConcurrentHashMap.newKeySet<String>()
@@ -68,6 +77,9 @@ object PrimeTitles {
         }.toList()
         fun int(key: String, s: String) = Regex(""""$key":(\d+)""").find(s)?.groupValues?.get(1)?.toIntOrNull()
         fun int(key: String) = entries.firstNotNullOfOrNull { int(key, it) }
+        fun str(key: String, s: String) = Regex(""""$key":"([^"]+)"""").find(s)?.groupValues?.get(1)
+        // A wide picture: this title's own cover (an episode's still), else the page's first, else the shared one.
+        val wide = entries.firstNotNullOfOrNull { str("covershot", it) } ?: str("covershot", html) ?: image
         val kind = entries.firstNotNullOfOrNull { Regex(""""entityType":"([^"]+)"""").find(it)?.groupValues?.get(1) }
         val episode = int("episodeNumber")
         val minutes = int("duration")?.let { it / 60 }
@@ -76,10 +88,17 @@ object PrimeTitles {
             val season = int("seasonNumber", html)
             val show = Regex(""""parentTitle":"([^"]+)"""").find(html)?.groupValues?.get(1)?.let(::clean)
                 ?: Regex("""^(.+?) Season \d+""").find(name)?.groupValues?.get(1)
-            return Title(name, image, show = show, season = season, episode = episode, year = year, minutes = minutes)
+            // The entry with the episode number starts with the episode's own title.
+            val episodeName = entries.firstOrNull { int("episodeNumber", it) != null }?.let { str("title", it) }?.let(::clean)?.let(::calm)
+            return Title(name, wide, show = show?.let(::calm), season = season, episode = episode, year = year, minutes = minutes, episodeName = episodeName)
         }
-        return Title(name, image, isMovie = kind == "Movie", year = year, minutes = minutes)
+        return Title(name, wide, isMovie = kind == "Movie", year = year, minutes = minutes)
     }
+
+    /** Prime writes some names in capitals ("I GOTTA GET SOME AIR"): "I Gotta Get Some Air". */
+    private fun calm(s: String): String =
+        if (s.any { it.isLowerCase() } || s.count { it.isLetter() } < 4) s
+        else s.lowercase().split(' ').joinToString(" ") { w -> w.replaceFirstChar { it.uppercase() } }
 
     /** "The Grand Tour [Ultra HD]" to "The Grand Tour". */
     private fun clean(s: String) = unescape(s).replace(Regex("""\s*\[[^]]*]"""), "").trim()
