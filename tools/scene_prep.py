@@ -32,7 +32,9 @@ OUT = os.path.join(ROOT, 'app', 'src', 'main', 'assets', 'scenes')
 SHEET = os.path.join(ROOT, 'design', 'screens', 'scene-clock-review.jpg')
 TIMES = ['dawn', 'day', 'sunset', 'night']
 # The chosen take of each scene, that the four times of day were made from.
-BASE = {'mountains': 'ref-4', 'dunes': 'ref-1', 'skyline': 'ref-3', 'sea': 'ref-2'}
+# The scenes in the app (set 2, 19 December). The first set (mountains: 'ref-4', dunes: 'ref-1', skyline: 'ref-3',
+# sea: 'ref-2') is kept, ready to use, in design/scene-lab/old-scenes; put those back here to prepare it again.
+BASE = {'outpost': 'set2', 'observatory': 'set2', 'coast': 'set2', 'city': 'set2'}
 # Pictures that aren't a made variant: the household's own pictures the other three times were made from
 # (Skyline at night, Sea at sunset, Dunes by day and at night: the same drawing, the sun and moon on the left).
 SOURCE = {'skyline-night': 'skyline-ref-3.jpg', 'sea-sunset': 'sea-ref-2.jpg', 'dunes-night': 'dunes-night-own.jpg',
@@ -46,12 +48,17 @@ REF = {'dunes': 'night'}
 # pictures.
 REF_REACH = {'dunes': (60, 120)}
 # The highest the land reaches (screen pixels): the edge is never looked for above it, where thin clouds are.
-LAND_TOP = {'dunes': 0, 'sea': 355, 'mountains': 290, 'skyline': 200}
+LAND_TOP = {'dunes': 0, 'sea': 355, 'mountains': 290, 'skyline': 200, 'outpost': 300, 'observatory': 400, 'coast': 400, 'city': 180}
 # How strong a change of colour counts as an edge: Dunes' far dunes are faint; Sea's sunset sky has faint bands.
-EDGE = {'dunes': 16, 'sea': 24, 'mountains': 12, 'skyline': 18}
+EDGE = {'dunes': 16, 'sea': 24, 'mountains': 12, 'skyline': 18, 'outpost': 14, 'observatory': 14, 'coast': 14, 'city': 14}
 # Scenes cut out by fill() rather than trace(), with the row from which everything is land (the sea's horizon
 # lies just below it), as the arch, the needle and Skyline's lamp are too thin for a column trace.
-FILL = {'sea': 600, 'mountains': 660, 'skyline': 790}
+FILL = {'sea': 600, 'mountains': 660, 'skyline': 790, 'outpost': 700, 'observatory': 700, 'coast': 640, 'city': 830}
+# Clock placed by hand (size, glyph top) where the automatic choice doesn't suit, or 'front' for the clock in
+# front of everything: Observatory's mesa is only under the middle digits; City's tower would cover the last digit.
+CLOCK = {'observatory': (360, 255), 'city': 'front'}
+# Cut-outs borrowed from another time of the same scene, where the land is too dark to find (the four line up).
+MASK_FROM = {'observatory-night': 'observatory-day'}
 # Suns moved after cropping, so they don't sit behind the digits: the box around the sun and its reflection on
 # the water (left, top, right, bottom) and how far it moves (right, down). Sea at sunset: from under the "7".
 MOVE_SUN = {'sea-sunset': (1238, 380, 1518, 1040, 340, 0)}
@@ -213,6 +220,22 @@ SPOTS = {
     'sea-day': {'sun': (1597, 165, 36)},
     'sea-night': {'sun': (1718, 574, 36)},
     'sea-sunset': {'sun': (1718, 521, 79)},
+    'observatory-dawn': {'lights': [(1306, 694)]},
+    'observatory-day': {'lights': [(1306, 687), (1651, 468)]},
+    'observatory-night': {'lights': [(1309, 684), (1668, 734)]},
+    'observatory-sunset': {'sun': (1728, 571, 46), 'lights': [(1310, 686)]},
+    'coast-dawn': {'sun': (235, 545, 45), 'lights': [(342, 352)]},
+    'coast-day': {'lights': [(339, 355)]},
+    'coast-night': {'lights': [(342, 346)]},
+    'coast-sunset': {'sun': (237, 543, 46), 'lights': [(338, 354)]},
+    'city-dawn': {'lights': [(1365, 111)]},
+    'city-day': {'lights': [(1364, 105)]},
+    'city-night': {'lights': 'auto'},
+    'city-sunset': {'sun': (1688, 614, 55), 'lights': [(1365, 103)]},
+    'outpost-dawn': {'lights': [(355, 260)]},
+    'outpost-day': {'lights': [(355, 260)]},
+    'outpost-night': {'lights': [(355, 260), (603, 485)]},
+    'outpost-sunset': {'sun': (194, 540, 38), 'lights': [(355, 260)]},
     'skyline-dawn': {'lights': 'street'},
     'skyline-day': {'lights': [(915, 660)]},
     'skyline-night': {'stars': 'none', 'lights': 'street'},
@@ -224,7 +247,7 @@ SPOTS = {
 STREET = [(1202, 234), (915, 660), (1075, 645), (998, 684), (1043, 712), (1104, 571), (1505, 582), (1363, 622),
           (1296, 646), (1425, 715), (1412, 765), (1496, 756)]
 # Open water as a band of the screen (top, bottom): glints gather there under the sun or moon.
-WATER = {'mountains': (680, 1060), 'sea': (640, 930)}
+WATER = {'mountains': (680, 1060), 'sea': (640, 930), 'coast': (610, 860), 'city': (840, 1040)}
 
 
 def local_max(a: np.ndarray, k: int) -> np.ndarray:
@@ -352,10 +375,23 @@ def main():
             lum = float(np.asarray(img.convert('L').crop((430, 200, 1500, 470)), dtype=np.float32).mean() / 255)
             found[key]['shade'] = round(min(0.5, max(0.0, 1 - 0.5 / lum)), 2) if lum > 0 else 0.0
             opts.append(options((alpha > 0.5).astype(np.float32)))
+        for key, src in MASK_FROM.items():
+            if key in alphas and src in alphas:
+                alphas[key] = alphas[src]
+                opts[list(images).index(key)] = options((alphas[key] > 0.5).astype(np.float32))
         # One clock for the whole scene, so it doesn't jump when the time of day changes: the best that
         # reads well on all four images, or in front of the scenery when none does.
         common = set.intersection(*(set(o) for o in opts))
         best = max(common, key=lambda c: sum(o[c][0] for o in opts)) if common else None
+        if scene in CLOCK:
+            best = None if CLOCK[scene] == 'front' else CLOCK[scene]
+            if best:
+                size, g0 = best
+                k = size / 360
+                gh, half = int(pm.GLYPH_H * k), (pm.X1 - pm.X0) / 2 * k
+                c = (pm.X0 + pm.X1) / 2
+                for o, a in zip(opts, alphas.values()):
+                    o.setdefault(best, (0.0, float((a[g0 + int(gh * 0.7):g0 + gh, int(c - half):int(c + half)] > 0.5).mean())))
         for key, img in images.items():
             mask_path = os.path.join(OUT, key + '-mask.png')
             if best is None:

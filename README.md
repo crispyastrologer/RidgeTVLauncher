@@ -5,8 +5,8 @@ A calm home screen for Google TV and Android TV. A big clock tucked behind a lan
 ![Ridge: a sunrise photo wallpaper with the dot-matrix clock, the weather and the dock](design/screens/readme-home.jpg)
 
 ## What it does
-- **A dot-matrix clock**, big and quiet, tucked behind the scenery: mountain peaks, trees, hills and rooftops sit in front of its digits. Tall, thin and wide faces are there too.
-- **Wallpapers that follow the day and the weather.** Four drawn scenes (Mountains, Dunes, Skyline, Sea), each at dawn, day, sunset and night, gently moving: twinkling stars, light shimmering on the water, glowing lamps, now and then a few birds. They can be the TV's screensaver too. Or 89 photos that change with the time of day and the weather, or a plain colour. Rain, snow, mist and storms from the live forecast fall over them.
+- **A dot-matrix clock**, big and quiet, tucked behind the scenery: a snowy ridge, a desert mesa and sea cliffs sit in front of its digits. Tall, thin and wide faces are there too.
+- **Wallpapers that follow the day and the weather.** Four drawn scenes of quiet outposts (Outpost, Observatory, Coast, City), each at dawn, day, sunset and night, each with a red beacon, gently moving: twinkling stars, light shimmering on the water, glowing lights, now and then a few birds. They can be the TV's screensaver too. Or 89 photos that change with the time of day and the weather, or a plain colour. Rain, snow, mist and storms from the live forecast fall over them.
 - **A dock of up to ten apps.** Choose them in Settings. Press Right past the last app for every app on the TV.
 - **Suggestions from your apps.** Select an app on the dock and press Down: after what you were watching, the app's own suggestions and continue-watching rows (from the rows apps post to Android TV; Netflix shares part-watched shows this way).
 - **Keep watching.** Press Down from the dock: what you were watching, newest first, with a picture and how much is left. Select an app first to see only that app. When you finish an episode, an "Up next" card for the next one appears.
@@ -15,7 +15,7 @@ A calm home screen for Google TV and Android TV. A big clock tucked behind a lan
 - **Style.** Accent colour, four clock faces, and app icons as the originals or in matching line, dot and colour styles.
 - **Remote first.** Everything works with the arrows, OK and Back.
 
-![The four drawn scenes: Mountains at dawn, Dunes by day, Skyline at night and Sea at sunset](design/screens/readme-scenes.jpg)
+![The four drawn scenes: Outpost at dawn, Observatory by day, Coast at sunset and City at night](design/screens/readme-scenes.jpg)
 
 ![A misty valley photo, with the mountain in front of the clock](design/screens/readme-photo-mist.jpg)
 

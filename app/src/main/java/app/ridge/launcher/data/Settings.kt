@@ -23,7 +23,7 @@ data class LauncherSettings(
     val activeProfileId: String = DEFAULT_PROFILE_ID,
     /** Package names in dock order, or null until the user has edited the dock (then a default is derived). */
     val dock: List<String>? = null,
-    val wallpaper: String = "mountains",
+    val wallpaper: String = "outpost",
     val clock24: Boolean = true,
     /** Null until a place is picked in Settings; the weather lines stay hidden until then. */
     val place: Place? = null,

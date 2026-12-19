@@ -38,7 +38,7 @@ class Scene(val id: String, val label: String) {
 }
 
 object Scenes {
-    val all = listOf(Scene("mountains", "Mountains"), Scene("dunes", "Dunes"), Scene("skyline", "Skyline"), Scene("sea", "Sea"))
+    val all = listOf(Scene("outpost", "Outpost"), Scene("observatory", "Observatory"), Scene("coast", "Coast"), Scene("city", "City"))
 
     /** The scene with this id; any other wallpaper value that isn't a photo or a solid falls back to the first. */
     fun byId(id: String): Scene? = all.firstOrNull { it.id == id } ?: all.firstOrNull()

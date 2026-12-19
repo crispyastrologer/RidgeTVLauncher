@@ -1291,7 +1291,7 @@ private fun StyleSection(
 
     SettingRow(Modifier.focusRestorer().focusGroup()) {
         Sans("Clock behind scenery", 28, Modifier.weight(1f), weight = FontWeight.Medium)
-        Mono("Mountains, Dunes, Sea and photos", 20, color = Ink.Grey)
+        Mono("Scenes and photos", 20, color = Ink.Grey)
         Spacer(Modifier.width(16.px))
         Pill("On", on = settings.clockBehind, onClick = { onUpdate { it.copy(clockBehind = true) } })
         Pill("Off", on = !settings.clockBehind, onClick = { onUpdate { it.copy(clockBehind = false) } })
