@@ -55,8 +55,9 @@ EDGE = {'dunes': 16, 'sea': 24, 'mountains': 12, 'skyline': 18, 'outpost': 14, '
 # lies just below it), as the arch, the needle and Skyline's lamp are too thin for a column trace.
 FILL = {'sea': 600, 'mountains': 660, 'skyline': 790, 'outpost': 700, 'observatory': 700, 'coast': 640, 'city': 830}
 # Clock placed by hand (size, glyph top) where the automatic choice doesn't suit, or 'front' for the clock in
-# front of everything: Observatory's mesa is only under the middle digits; City's tower would cover the last digit.
-CLOCK = {'observatory': (360, 255), 'city': 'front'}
+# front of everything: Observatory's mesa is only under the middle digits; City's clock sits low, behind the bridge
+# and the edge of the tower (the household's mockup, design/scene-lab/set2/city-mockup.webp).
+CLOCK = {'observatory': (360, 255), 'city': (320, 368)}
 # Cut-outs borrowed from another time of the same scene, where the land is too dark to find (the four line up).
 MASK_FROM = {'observatory-night': 'observatory-day'}
 # Suns moved after cropping, so they don't sit behind the digits: the box around the sun and its reflection on
@@ -228,10 +229,10 @@ SPOTS = {
     'coast-day': {'lights': [(339, 355)]},
     'coast-night': {'lights': [(342, 346)]},
     'coast-sunset': {'sun': (237, 543, 46), 'lights': [(338, 354)]},
-    'city-dawn': {'lights': [(1365, 111)]},
-    'city-day': {'lights': [(1364, 105)]},
+    'city-dawn': {'lights': [(1453, 110)]},
+    'city-day': {'lights': [(1452, 111)]},
     'city-night': {'lights': 'auto'},
-    'city-sunset': {'sun': (1688, 614, 55), 'lights': [(1365, 103)]},
+    'city-sunset': {'sun': (1690, 614, 55), 'lights': [(1451, 102)]},
     'outpost-dawn': {'lights': [(355, 260)]},
     'outpost-day': {'lights': [(355, 260)]},
     'outpost-night': {'lights': [(355, 260), (603, 485)]},
