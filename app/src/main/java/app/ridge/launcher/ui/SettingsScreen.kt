@@ -743,7 +743,29 @@ private fun ClockSection(settings: LauncherSettings, onUpdate: ((LauncherSetting
         Pill("24 hour", modifier = Modifier.focusRequester(first), on = settings.clock24, onClick = { onUpdate { it.copy(clock24 = true) } })
         Pill("12 hour", on = !settings.clock24, onClick = { onUpdate { it.copy(clock24 = false) } })
     }
+    Spacer(Modifier.height(32.px))
+    Mono("Typeface", 16, color = Ink.Muted)
     Spacer(Modifier.height(16.px))
+    Row(Modifier.padding(6.px).focusRestorer().focusGroup(), horizontalArrangement = Arrangement.spacedBy(20.px)) {
+        CLOCK_FACES.forEach { face ->
+            StyleTile(
+                label = face.label,
+                on = settings.clockFont == face.id,
+                onClick = { onUpdate { it.copy(clockFont = face.id) } },
+            ) {
+                BasicText(
+                    "09:03",
+                    modifier = Modifier.fillMaxWidth(),
+                    style = TextStyle(
+                        fontFamily = face.family, fontWeight = face.weight, fontSize = (64 * face.scale * face.tile).tx,
+                        letterSpacing = (face.spacing * 64 / 360).tx, color = Ink.Paper, textAlign = TextAlign.Center,
+                    ),
+                )
+            }
+        }
+    }
+    Spacer(Modifier.height(32.px))
+
     SettingRow(Modifier.focusRestorer().focusGroup()) {
         Sans("Look", 28, Modifier.weight(1f), weight = FontWeight.Medium)
         listOf(100 to "Solid", 80 to "Soft", 60 to "Glass").forEach { (value, label) ->
@@ -751,6 +773,23 @@ private fun ClockSection(settings: LauncherSettings, onUpdate: ((LauncherSetting
         }
     }
     Para("Soft and Glass let the wallpaper show through the digits a little.", size = 15)
+    Spacer(Modifier.height(16.px))
+    SettingRow(Modifier.focusRestorer().focusGroup()) {
+        Sans("Size", 28, Modifier.weight(1f), weight = FontWeight.Medium)
+        listOf(70 to "Small", 85 to "Medium", 100 to "Large").forEach { (value, label) ->
+            Pill(label, on = settings.clockSize == value, onClick = { onUpdate { it.copy(clockSize = value) } })
+        }
+    }
+    Para("The digits grow upwards from where they sit, so scenery stays in front of them.", size = 15)
+    Spacer(Modifier.height(16.px))
+    SettingRow(Modifier.focusRestorer().focusGroup()) {
+        Sans("Clock behind scenery", 28, Modifier.weight(1f), weight = FontWeight.Medium)
+        Mono("Scenes and photos", 20, color = Ink.Grey)
+        Spacer(Modifier.width(16.px))
+        Pill("On", on = settings.clockBehind, onClick = { onUpdate { it.copy(clockBehind = true) } })
+        Pill("Off", on = !settings.clockBehind, onClick = { onUpdate { it.copy(clockBehind = false) } })
+    }
+    Spacer(Modifier.height(18.px))
 }
 
 // ---------------------------------------------------------------- Weather
@@ -1243,7 +1282,7 @@ private fun StyleSection(
     onUpdate: ((LauncherSettings) -> LauncherSettings) -> Unit,
     first: FocusRequester,
 ) {
-    Heading("Style", "The accent colour, the clock's typeface and how app icons look.")
+    Heading("Style", "The accent colour, the dock and how app icons look.")
 
     Mono("Accent · " + (ACCENTS.firstOrNull { it.first == settings.accent }?.second ?: "Custom"), 16, color = Ink.Muted)
     Spacer(Modifier.height(16.px))
@@ -1260,41 +1299,10 @@ private fun StyleSection(
     }
     Spacer(Modifier.height(32.px))
 
-    Mono("Clock", 16, color = Ink.Muted)
-    Spacer(Modifier.height(16.px))
-    Row(Modifier.padding(6.px).focusRestorer().focusGroup(), horizontalArrangement = Arrangement.spacedBy(20.px)) {
-        CLOCK_FACES.forEach { face ->
-            StyleTile(
-                label = face.label,
-                on = settings.clockFont == face.id,
-                onClick = { onUpdate { it.copy(clockFont = face.id) } },
-            ) {
-                BasicText(
-                    "09:03",
-                    modifier = Modifier.fillMaxWidth(),
-                    style = TextStyle(
-                        fontFamily = face.family, fontWeight = face.weight, fontSize = (64 * face.scale * face.tile).tx,
-                        letterSpacing = (face.spacing * 64 / 360).tx, color = Ink.Paper, textAlign = TextAlign.Center,
-                    ),
-                )
-            }
-        }
-    }
-    Spacer(Modifier.height(32.px))
-
     SettingRow(Modifier.focusRestorer().focusGroup()) {
         Sans("Dock background", 28, Modifier.weight(1f), weight = FontWeight.Medium)
         Pill("Glass", on = settings.dockFrost > 0, onClick = { onUpdate { it.copy(dockFrost = 1) } })
         Pill("Off", on = settings.dockFrost == 0, onClick = { onUpdate { it.copy(dockFrost = 0) } })
-    }
-    Spacer(Modifier.height(18.px))
-
-    SettingRow(Modifier.focusRestorer().focusGroup()) {
-        Sans("Clock behind scenery", 28, Modifier.weight(1f), weight = FontWeight.Medium)
-        Mono("Scenes and photos", 20, color = Ink.Grey)
-        Spacer(Modifier.width(16.px))
-        Pill("On", on = settings.clockBehind, onClick = { onUpdate { it.copy(clockBehind = true) } })
-        Pill("Off", on = !settings.clockBehind, onClick = { onUpdate { it.copy(clockBehind = false) } })
     }
     Spacer(Modifier.height(18.px))
 

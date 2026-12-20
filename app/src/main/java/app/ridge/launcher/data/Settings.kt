@@ -58,6 +58,8 @@ data class LauncherSettings(
     val dockFrost: Int = 2,
     /** How solid the big clock is, in percent: 100 solid, 80 soft, 60 glass (the wallpaper shows through). */
     val clockOpacity: Int = 80,
+    /** How big the big clock is, in percent of its placement: 70 small, 85 medium, 100 large. */
+    val clockSize: Int = 85,
     /** Photos wallpaper: 0 follows the time of day and the weather; 5, 15 or 30 shows any photo that's on, changing every that many minutes. */
     val photoShuffle: Int = 0,
     /** Library: the country for where to watch (ISO code such as "PT"); null uses the TV's region. */
@@ -104,6 +106,7 @@ private object Keys {
     val firstRunDone = booleanPreferencesKey("first_run_done")
     val dockFrost = androidx.datastore.preferences.core.intPreferencesKey("dock_frost")
     val clockOpacity = androidx.datastore.preferences.core.intPreferencesKey("clock_opacity")
+    val clockSize = androidx.datastore.preferences.core.intPreferencesKey("clock_size")
     val photoShuffle = androidx.datastore.preferences.core.intPreferencesKey("photo_shuffle")
     val watchCountry = stringPreferencesKey("watch_country")
     val traktScrobble = stringPreferencesKey("trakt_scrobble")
@@ -153,6 +156,7 @@ class SettingsRepository(private val context: Context) {
             // Households set up before the walkthrough existed already have profiles saved: skip it for them.
             firstRunDone = p[Keys.firstRunDone] ?: (p[Keys.profiles] != null),
             clockOpacity = p[Keys.clockOpacity] ?: defaults.clockOpacity,
+            clockSize = p[Keys.clockSize] ?: defaults.clockSize,
             photoShuffle = p[Keys.photoShuffle] ?: defaults.photoShuffle,
             watchCountry = p[Keys.watchCountry],
             traktScrobble = p[Keys.traktScrobble]?.split(',')?.filter { it.isNotBlank() }?.toSet() ?: emptySet(),
@@ -184,6 +188,7 @@ class SettingsRepository(private val context: Context) {
         p[Keys.firstRunDone] = s.firstRunDone
         p[Keys.dockFrost] = s.dockFrost
         p[Keys.clockOpacity] = s.clockOpacity
+        p[Keys.clockSize] = s.clockSize
         p[Keys.photoShuffle] = s.photoShuffle
         if (s.watchCountry != null) p[Keys.watchCountry] = s.watchCountry else p.remove(Keys.watchCountry)
         p[Keys.traktScrobble] = s.traktScrobble.joinToString(",")

@@ -62,7 +62,7 @@ fun AmbientScreen(settings: LauncherSettings, weather: WeatherReading?) {
             val drift = Modifier.offset((16 * sin(minute * .21)).px, (10 * cos(minute * .13)).px)
             val clock: @Composable (Int, Int) -> Unit = { top, size ->
                 Box(drift) {
-                    BigClock(formatTime(now, settings.clock24), shadow = true, top = top, size = size, font = settings.clockFont, opacity = settings.clockOpacity)
+                    BigClock(formatTime(now, settings.clock24), shadow = true, top = top, size = size, font = settings.clockFont, opacity = settings.clockOpacity, scale = settings.clockSize)
                 }
             }
             val behind = settings.clockBehind
@@ -82,7 +82,7 @@ fun AmbientScreen(settings: LauncherSettings, weather: WeatherReading?) {
                     val look by produceState<PhotoLook?>(null, scene.id, slot, behind) {
                         value = withContext(Dispatchers.IO) { Scenes.look(context, scene, slot, behind) }
                     }
-                    PhotoWallpaper(look = look, modifier = Modifier.fillMaxSize(), time = { sceneTime }, clock = clock)
+                    PhotoWallpaper(look = look, modifier = Modifier.fillMaxSize(), time = { sceneTime }, play = !stillOnly && settings.sceneMotion, clock = clock)
                 }
                 else -> {
                     // Black ink on light colours, as on the home screen.

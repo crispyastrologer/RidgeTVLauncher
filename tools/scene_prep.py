@@ -38,7 +38,17 @@ BASE = {'outpost': 'set2', 'observatory': 'set2', 'coast': 'set2', 'city': 'set2
 # Pictures that aren't a made variant: the household's own pictures the other three times were made from
 # (Skyline at night, Sea at sunset, Dunes by day and at night: the same drawing, the sun and moon on the left).
 SOURCE = {'skyline-night': 'skyline-ref-3.jpg', 'sea-sunset': 'sea-ref-2.jpg', 'dunes-night': 'dunes-night-own.jpg',
-          'dunes-day': 'dunes-day-own.jpg'}
+          'dunes-day': 'dunes-day-own.jpg', 'city-day': 'city-day-from-video.jpg',
+          'city-night': 'city-night-from-video.jpg', 'city-sunset': 'city-sunset-from-video.jpg',
+          'city-dawn': 'city-dawn-from-video.jpg'}
+# Times of day that play a video (made by tools/scene_video.py; its first frame is the still above). Ridge draws
+# none of its own movement over them, and their cut-out stays off what moves and only covers the digits, so
+# the beacon, the train and the water stay live.
+VIDEO = {'city-day', 'city-sunset', 'city-night'}
+# Cut-outs drawn by hand (white = in front of the clock), used as they are for every time of the scene, so all
+# four must share one framing. City is London (set2/video); its dawn is for now a still of the sunset video. The app cuts
+# them out of the clock rather than laying a still over it, so whatever moves there (the train) stays in front.
+MASK_FILE = {'city': 'set2/city-mask.png'}
 # Crop window as fractions of the source (left, top, width); the height follows at 16:9.
 CROP = {}
 # The picture whose sky the model reads best; its outline is used for all four times of that scene (snapped to
@@ -58,6 +68,9 @@ FILL = {'sea': 600, 'mountains': 660, 'skyline': 790, 'outpost': 700, 'observato
 # front of everything: Observatory's mesa is only under the middle digits; City's clock sits low, behind the bridge
 # and the edge of the tower (the household's mockup, design/scene-lab/set2/city-mockup.webp).
 CLOCK = {'observatory': (360, 255), 'city': (320, 368)}
+# How far the clock sits off centre (screen pixels, negative is left): City's Shard is wide at the digits'
+# height, so the clock moves left until only the edge of a wide time's last digit goes behind it.
+CLOCK_SHIFT = {}
 # Cut-outs borrowed from another time of the same scene, where the land is too dark to find (the four line up).
 MASK_FROM = {'observatory-night': 'observatory-day'}
 # Suns moved after cropping, so they don't sit behind the digits: the box around the sun and its reflection on
@@ -229,7 +242,7 @@ SPOTS = {
     'coast-day': {'lights': [(339, 355)]},
     'coast-night': {'lights': [(342, 346)]},
     'coast-sunset': {'sun': (237, 543, 46), 'lights': [(338, 354)]},
-    'city-dawn': {'lights': [(1453, 110)]},
+    'city-dawn': {'lights': [(1344, 102)]},
     'city-day': {'lights': [(1452, 111)]},
     'city-night': {'lights': 'auto'},
     'city-sunset': {'sun': (1690, 614, 55), 'lights': [(1451, 102)]},
@@ -371,7 +384,7 @@ def main():
             else:
                 alpha = snap(img, pm.skyline_mask(pm.sky_probability(model, processor, img) < 0.5))
             alphas[key] = alpha
-            found[key] = spots(model, processor, img, scene, t, seed=len(found) + 1)
+            found[key] = {} if key in VIDEO else spots(model, processor, img, scene, t, seed=len(found) + 1)
             # How bright the sky is behind the clock (0 to 1): the app shades bright skies so white digits read.
             lum = float(np.asarray(img.convert('L').crop((430, 200, 1500, 470)), dtype=np.float32).mean() / 255)
             found[key]['shade'] = round(min(0.5, max(0.0, 1 - 0.5 / lum)), 2) if lum > 0 else 0.0
@@ -403,10 +416,28 @@ def main():
                 continue
             size, g0 = best
             top = int(round(g0 - pm.GLYPH_OFFSET * size / 360))
+            if scene in MASK_FILE:
+                own = Image.open(os.path.join(ROOT, 'design', 'scene-lab', MASK_FILE[scene])).convert('L')
+                alphas[key] = np.asarray(own.resize((pm.W, pm.H), Image.LANCZOS), np.float32) / 255
+                if key in VIDEO:
+                    found[key]['video'] = f'scenes/{key}.mp4'
+                    # The train's outline in every frame (tools/scene_train.py), cut out of the clock in step with it.
+                    if os.path.exists(os.path.join(ROOT, 'app', 'src', 'main', 'assets', 'scenes', f'{key}-train.json')):
+                        found[key]['train'] = f'scenes/{key}-train.json'
+            elif key in VIDEO:
+                k = size / 360
+                half, x = (pm.X1 - pm.X0) / 2 * k + 12, (pm.X0 + pm.X1) / 2
+                box = np.zeros_like(alphas[key])
+                box[max(0, g0 - 12):g0 + int(pm.GLYPH_H * k) + 12, int(x - half):int(x + half)] = 1
+                moving = np.asarray(Image.open(os.path.join(SRC, key + '-motion.png')).convert('L'), np.float32) > 127
+                alphas[key] = alphas[key] * box * ~moving
+                found[key]['video'] = f'scenes/{key}.mp4'
             cover = opts[list(images).index(key)][best][1]
             a = Image.fromarray((alphas[key] * 255).astype(np.uint8), 'L').resize((960, 540), Image.LANCZOS)
             Image.merge('LA', (Image.new('L', a.size, 0), a)).save(mask_path, optimize=True)
             result[key] = {'mask': True, 'clockTop': top, 'clockSize': size, 'cover': round(cover, 2), **found[key]}
+            if scene in CLOCK_SHIFT:
+                result[key]['clockShift'] = CLOCK_SHIFT[scene]
             thumbs.append(pm.render_preview(img, alphas[key], top, f'{key}  top {top}  size {size}  overlap {cover:.0%}', size))
         print(scene, 'clock in front' if best is None else f'clock size {best[0]}, glyph top {best[1]}')
     path = os.path.join(OUT, 'scenes.json')

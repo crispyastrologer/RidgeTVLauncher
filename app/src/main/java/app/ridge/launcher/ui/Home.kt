@@ -145,19 +145,20 @@ fun rememberNow(): LocalDateTime {
 private val TIME_24 = DateTimeFormatter.ofPattern("HH:mm")
 private val TIME_12 = DateTimeFormatter.ofPattern("h:mm")
 
-/** How big the clock is drawn against its placement's size: 85%, so the digits leave the scene more room. */
-const val CLOCK_SCALE = 0.85f
+/** How big the clock is drawn against its placement's size, in percent, unless Settings say otherwise (Medium). */
+const val CLOCK_SCALE = 85
 
 fun formatTime(t: LocalDateTime, h24: Boolean): String = t.format(if (h24) TIME_24 else TIME_12)
 
 /** The big dot-matrix clock: Doto 900, 360 px, top 130 px, centred. Only the ridge's peaks touch the digits. */
 @Composable
-fun BigClock(text: String, shadow: Boolean = false, top: Int = 130, size: Int = 360, font: String = "dot", opacity: Int = 100) {
+fun BigClock(text: String, shadow: Boolean = false, top: Int = 130, size: Int = 360, font: String = "dot", opacity: Int = 100, scale: Int = CLOCK_SCALE) {
     val face = clockFace(font)
-    // Placements (photo and scene cut-outs) are worked out for [size]; the clock is drawn a little smaller, with
-    // the bottom of its digits where it was (top + 340 px at size 360), so the scenery still covers the same band.
-    val k = size / 360f * CLOCK_SCALE
-    val shift = 340f * size / 360f * (1 - CLOCK_SCALE)
+    // Placements (photo and scene cut-outs) are worked out for [size]; the clock is drawn at [scale] percent of
+    // it (Clock size in Settings), with the bottom of its digits where it was (top + 340 px at size 360), so the
+    // scenery still covers the same band and a bigger clock grows upwards.
+    val k = size / 360f * scale / 100f
+    val shift = 340f * size / 360f * (1 - scale / 100f)
     BasicText(
         text = text,
         modifier = Modifier.fillMaxWidth().padding(top = (top + shift + face.dy * k).px),
@@ -416,7 +417,7 @@ fun HomeScreen(
                         modifier = Modifier.fillMaxSize(),
                         airFx = if (condition != null) ({ frame; fx.drawAir(this) }) else null,
                     ) { clockTop, clockSize ->
-                        BigClock(formatTime(now, settings.clock24), shadow = true, top = clockTop, size = clockSize, font = settings.clockFont, opacity = settings.clockOpacity)
+                        BigClock(formatTime(now, settings.clock24), shadow = true, top = clockTop, size = clockSize, font = settings.clockFont, opacity = settings.clockOpacity, scale = settings.clockSize)
                     }
                 } else if (solid != null || scene == null) {
                     SideEffect { clockBottom = 520 }
@@ -425,7 +426,7 @@ fun HomeScreen(
                         modifier = Modifier.fillMaxSize(),
                         airFx = if (condition != null) ({ frame; fx.drawAir(this) }) else null,
                     ) {
-                        BigClock(formatTime(now, settings.clock24), font = settings.clockFont, opacity = settings.clockOpacity)
+                        BigClock(formatTime(now, settings.clock24), font = settings.clockFont, opacity = settings.clockOpacity, scale = settings.clockSize)
                     }
                 } else {
                     // A drawn scene: its picture for the time of day, with weather in the air on top.
@@ -440,8 +441,9 @@ fun HomeScreen(
                         modifier = Modifier.fillMaxSize(),
                         airFx = if (condition != null) ({ frame; fx.drawAir(this) }) else null,
                         time = { sceneTime },
+                        play = animate && !stillOnly && settings.sceneMotion,
                     ) { clockTop, clockSize ->
-                        BigClock(formatTime(now, settings.clock24), shadow = true, top = clockTop, size = clockSize, font = settings.clockFont, opacity = settings.clockOpacity)
+                        BigClock(formatTime(now, settings.clock24), shadow = true, top = clockTop, size = clockSize, font = settings.clockFont, opacity = settings.clockOpacity, scale = settings.clockSize)
                     }
                 }
                 }

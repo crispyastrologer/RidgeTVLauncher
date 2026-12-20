@@ -17,3 +17,7 @@ design/screens/readme-photo-*.jpg
 design/screens/readme-scene-*.jpg
 design/screens/scene-clock-review.jpg
 design/screens/photo-clock-review.jpg
+design/scene-lab/set2/originals/
+tools/__pycache__/
+design/scene-lab/old-scenes/
+design/scene-lab/set2/video/old/
