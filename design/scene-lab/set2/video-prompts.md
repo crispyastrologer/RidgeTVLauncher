@@ -49,3 +49,77 @@ sunset video, the time's picture (`originals/outpost2-day.jpg` or `outpost2-nigh
 > left and never crosses the snowfield, the dome or the mast. It leaves only a faint wake that fades before the end.
 > [Night only: the ship has small warm lights on deck, and a soft green aurora ripples slowly in the sky above the
 > mountains; the aurora stays in the sky.]
+
+### Night with a snowcat (an object that passes in front of the clock)
+
+Like City's train: a snowcat drives along the snow ridge the clock sits behind, so it passes in front of the
+digits, and `tools/scene_train.py` cuts it out of the clock. Give Gemini `originals/outpost2-night.jpg` (or the
+sunset video, starting with "Recreate this exact video as a night scene, matching the attached picture." instead of
+the first sentence) and:
+
+> Animate this exact illustration into a calm, seamlessly looping 8-second night video. The camera is completely
+> locked: no pan, zoom, parallax or shake. Keep the composition, colours, lighting and painted texture exactly as
+> they are; do not add, remove, move or redraw anything except as described below. The snowfield, the cliffs, the
+> radar dome, the hut, the mast and the mountains stay perfectly still. No falling or blowing snow, no people, no
+> text.
+>
+> Add one small snowcat: a little boxy tracked vehicle, dark red with a lit cabin window and two warm headlights,
+> in the same painted style. It enters from the right edge of the picture after the first second and drives slowly
+> and steadily to the left along the top of the snow ridge to the right of the station, towards the hut, and
+> passes out of sight behind the hut before the last second. Its headlights cast a soft glow on the snow just ahead
+> of it. It stays the same size all the way, keeps to the ridge line, and leaves no tracks or trail in the snow.
+> The snowfield is empty for the first and the last second of the video, so the video loops without a jump.
+>
+> Also moving, slowly and gently: the red light at the top of the mast blinks about once every two seconds, the sea
+> at the foot of the cliff ripples softly, and a soft green aurora ripples slowly in the sky above the mountains
+> (it stays in the sky). The last frame must match the first frame.
+
+### Day with a ship behind the cliff
+
+Give Gemini `originals/outpost2-day.jpg` and:
+
+> Animate this exact illustration into a calm, seamlessly looping 8-second video. The camera is completely locked:
+> no pan, zoom, parallax or shake. Keep the composition, colours, lighting and painted texture exactly as they are;
+> do not add, remove, move or redraw anything except as described below. The snowfield, the cliffs, the radar dome,
+> the hut, the mast, the mountains and the sky stay perfectly still. No falling or blowing snow, no people, no birds,
+> no text.
+>
+> Add one small ship: a little red-and-white supply ship in the same flat painted style, small enough to fit easily
+> on the strip of sea at the left. It enters from the left edge of the picture after the first second and sails
+> slowly and steadily to the right across the sea, then passes behind the cliff and is completely hidden by it
+> before the last second. It stays the same size, stays on the water, and never appears in front of the cliff, the
+> snow or the sky. Its wake is only a thin, faint line on the water that has completely faded by the end. The sea is
+> empty for the first and the last second of the video, so the video loops without a jump.
+>
+> Also moving, slowly and gently: the red light at the top of the mast blinks about once every two seconds, and the
+> sea ripples softly with small waves at the foot of the cliff. Nothing else changes. The last frame must match the
+> first frame.
+
+Lessons from the night take: anything not in the picture (an aurora) fades in from nothing and flickers, so add it
+to the still first; ask for no tracks or wake that outlast the loop, and for the moving object to be fully gone
+before the end.
+
+## Observatory
+
+Pictures: `originals/observatory-day.jpg`, `observatory-sunset.jpg`, `observatory-night.jpg`. The clock sits behind
+the mesa's flat top, so nothing moves there; each time has one small moving thing away from it.
+
+Shared start for all three:
+
+> Animate this exact illustration into a calm, seamlessly looping 8-second video. The camera is completely locked:
+> no pan, zoom, parallax or shake. Keep the composition, colours, lighting and painted texture exactly as they are;
+> do not add, remove, move or redraw anything except as described below. The mesas, the desert, the observatory
+> buildings, the domes and the mast stay perfectly still. No dust, no heat haze, no people, no animals, no text.
+> The red lights on the mast and on the small post blink slowly, about once every two seconds.
+
+Then add one of these, and end with: "Nothing else changes. The last frame must match the first frame."
+
+- Day: `Add one small white rover with a thin antenna, in the same flat painted style. It enters from the left
+  edge after the first second and drives slowly and steadily to the right across the flat desert in front of the
+  big mesa, then passes out of sight behind the observatory building before the last second. It stays the same size,
+  stays on the ground, kicks up no dust and leaves no tracks. The desert is empty for the first and the last second.`
+- Sunset: `The large telescope dome turns slowly a little to the left and then back again, ending exactly where it
+  started, with its open slit facing the same way as in the first frame. Long shadows stay exactly as they are.`
+- Night: `One small, faint satellite, a single point of light, glides slowly and steadily from the upper left to the
+  upper right of the sky, high above the mesa, entering after the first second and leaving the picture before the
+  last second. A few stars twinkle very gently. No aurora, no shooting stars, no glow in the sky.`

@@ -1127,6 +1127,17 @@ private fun TvSettingsSection(onOpen: () -> Unit, first: FocusRequester, homeBut
     }
     Para("Press Back or Home to come back to Ridge.", size = 15)
     Spacer(Modifier.height(24.px))
+    val context = androidx.compose.ui.platform.LocalContext.current
+    SettingRow {
+        Sans("Developer options", 28, Modifier.weight(1f), weight = FontWeight.Medium)
+        Pill("Open", onClick = {
+            val dev = android.content.Intent(android.provider.Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS)
+                .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+            if (runCatching { context.startActivity(dev) }.isFailure) onOpen()
+        })
+    }
+    Para("Wireless debugging is in there, for pairing a computer. If developer options are off, this opens the TV's settings instead.", size = 15)
+    Spacer(Modifier.height(24.px))
     SettingRow {
         Sans("Restart the TV", 28, Modifier.weight(1f), weight = FontWeight.Medium)
         Pill("Restart", onClick = { if (!app.ridge.launcher.home.HomeWatch.powerMenu()) onOpen() })

@@ -40,11 +40,15 @@ BASE = {'outpost': 'set2', 'observatory': 'set2', 'coast': 'set2', 'city': 'set2
 SOURCE = {'skyline-night': 'skyline-ref-3.jpg', 'sea-sunset': 'sea-ref-2.jpg', 'dunes-night': 'dunes-night-own.jpg',
           'dunes-day': 'dunes-day-own.jpg', 'city-day': 'city-day-from-video.jpg',
           'city-night': 'city-night-from-video.jpg', 'city-sunset': 'city-sunset-from-video.jpg',
-          'city-dawn': 'city-dawn-from-video.jpg'}
+          'city-dawn': 'city-dawn-from-video.jpg', 'outpost-day': 'outpost-day-from-video.jpg',
+          'outpost-night': 'outpost-night-from-video.jpg', 'observatory-day': 'observatory-day-from-video.jpg',
+          'observatory-sunset': 'observatory-sunset-from-video.jpg', 'observatory-night': 'observatory-night-from-video.jpg'}
 # Times of day that play a video (made by tools/scene_video.py; its first frame is the still above). Ridge draws
-# none of its own movement over them, and their cut-out stays off what moves and only covers the digits, so
-# the beacon, the train and the water stay live.
-VIDEO = {'city-day', 'city-sunset', 'city-night'}
+# none of its own movement over them. Outpost's are cleaned of what Gemini got wrong (night: an aurora that faded
+# in and the snowcat's tracks; day: a ship that faded out on the water), and Observatory's night of two streaking
+# satellites; the Gemini takes are in set2/video (*-gemini.mp4).
+VIDEO = {'city-day', 'city-sunset', 'city-night', 'outpost-day', 'outpost-night', 'observatory-day', 'observatory-sunset',
+         'observatory-night'}
 # Cut-outs drawn by hand (white = in front of the clock), used as they are for every time of the scene, so all
 # four must share one framing. City is London (set2/video); its dawn is for now a still of the sunset video. The app cuts
 # them out of the clock rather than laying a still over it, so whatever moves there (the train) stays in front.
@@ -419,19 +423,13 @@ def main():
             if scene in MASK_FILE:
                 own = Image.open(os.path.join(ROOT, 'design', 'scene-lab', MASK_FILE[scene])).convert('L')
                 alphas[key] = np.asarray(own.resize((pm.W, pm.H), Image.LANCZOS), np.float32) / 255
-                if key in VIDEO:
-                    found[key]['video'] = f'scenes/{key}.mp4'
-                    # The train's outline in every frame (tools/scene_train.py), cut out of the clock in step with it.
-                    if os.path.exists(os.path.join(ROOT, 'app', 'src', 'main', 'assets', 'scenes', f'{key}-train.json')):
-                        found[key]['train'] = f'scenes/{key}-train.json'
-            elif key in VIDEO:
-                k = size / 360
-                half, x = (pm.X1 - pm.X0) / 2 * k + 12, (pm.X0 + pm.X1) / 2
-                box = np.zeros_like(alphas[key])
-                box[max(0, g0 - 12):g0 + int(pm.GLYPH_H * k) + 12, int(x - half):int(x + half)] = 1
-                moving = np.asarray(Image.open(os.path.join(SRC, key + '-motion.png')).convert('L'), np.float32) > 127
-                alphas[key] = alphas[key] * box * ~moving
+            if key in VIDEO:
+                # The app cuts the cut-out out of the clock rather than laying a still over it, so the video shows
+                # through it whole; whatever moves in front of the digits (City's train, Outpost's snowcat) is traced
+                # frame by frame by tools/scene_train.py and cut out in step with the video.
                 found[key]['video'] = f'scenes/{key}.mp4'
+                if os.path.exists(os.path.join(ROOT, 'app', 'src', 'main', 'assets', 'scenes', f'{key}-train.json')):
+                    found[key]['train'] = f'scenes/{key}-train.json'
             cover = opts[list(images).index(key)][best][1]
             a = Image.fromarray((alphas[key] * 255).astype(np.uint8), 'L').resize((960, 540), Image.LANCZOS)
             Image.merge('LA', (Image.new('L', a.size, 0), a)).save(mask_path, optimize=True)

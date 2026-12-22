@@ -30,37 +30,45 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, 'app', 'src', 'main', 'assets', 'scenes')
 GEN = os.path.join(ROOT, 'design', 'scene-lab', 'generated')
 FF = imageio_ffmpeg.get_ffmpeg_exe()
-# Where the train runs, in screen pixels at 1920x1080.
-CROP = (0, 285, 1584, 705)
-# The scenery's hand-drawn cut-out: the train rides on it, so the search stays on or just above it.
-MASK = os.path.join(ROOT, 'design', 'scene-lab', 'set2', 'city-mask.png')
+# Per scene: where the moving thing runs (screen pixels at 1920x1080), and the scenery's cut-out it rides on (the
+# search stays on or just above it): City's is drawn by hand; otherwise the scene's own (scene_prep.py, run first).
+SCENES = {
+    'city': {'crop': (0, 285, 1584, 705), 'mask': os.path.join(ROOT, 'design', 'scene-lab', 'set2', 'city-mask.png')},
+    'outpost': {'crop': (240, 420, 1920, 700), 'darker': True},
+}
 # How soft the cut-out's edge is (video pixels): a little, so the train's edge doesn't step against the digits.
 FEATHER = 1.2
 
 
-def frames_of(loop):
+def frames_of(loop, crop):
     err = subprocess.run([FF, '-i', loop], capture_output=True, text=True).stderr
     vw, vh = (int(v) for v in re.search(r'Video: .*?, (\d{3,5})x(\d{3,5})', err).groups())
     k = vw / 1920
-    x0, y0, x1, y1 = (int(v * k) // 2 * 2 for v in CROP)
+    x0, y0, x1, y1 = (int(v * k) // 2 * 2 for v in crop)
     raw = subprocess.run([FF, '-v', 'error', '-i', loop, '-vf', f'crop={x1 - x0}:{y1 - y0}:{x0}:{y0}',
                           '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'], capture_output=True, check=True).stdout
     return np.frombuffer(raw, np.uint8).reshape(-1, y1 - y0, x1 - x0, 3), (x0, y0), k, (vw, vh)
 
 
-def trace(frames, origin, size):
+def trace(frames, origin, size, mask_path, darker=False):
     """Where the train is in each frame: it differs from the empty scene (each pixel's median over the loop) and lies
     on or just above the scenery's cut-out. Gaps between its windows are closed and filled, and specks the water or
-    lights leave are dropped."""
+    lights leave are dropped. With darker, only what is darker than the empty scene counts: Outpost's snowcat on the
+    snow, without the light its headlamps throw."""
     from scipy import ndimage
     h, w = frames.shape[1:3]
-    cut = np.asarray(Image.open(MASK).convert('L').resize(size, Image.LANCZOS), np.uint8)
+    mask = Image.open(mask_path)
+    mask = mask.getchannel('A') if 'A' in mask.getbands() else mask.convert('L')
+    cut = np.asarray(mask.resize(size, Image.LANCZOS), np.uint8)
     cut = cut[origin[1]:origin[1] + h, origin[0]:origin[0] + w] > 127
     reach = int(70 * size[1] / 1080)
     near = ndimage.binary_dilation(cut, structure=np.ones((reach * 2 + 1, 3)), origin=(reach, 0)) | cut
     empty = np.median(frames, axis=0).astype(np.int16)
     for f in frames:
-        moving = (np.abs(f.astype(np.int16) - empty).max(2) > 24) & near
+        if darker:
+            moving = ((empty - f.astype(np.int16)).mean(2) > 40) & near
+        else:
+            moving = (np.abs(f.astype(np.int16) - empty).max(2) > 24) & near
         moving = ndimage.binary_closing(moving, structure=np.ones((5, 5)), iterations=2)
         moving = ndimage.binary_fill_holes(moving)
         labels, n = ndimage.label(moving)
@@ -121,8 +129,10 @@ def check(key, frames, shapes, origin):
 
 
 def main(key):
-    frames, origin, k, size = frames_of(os.path.join(OUT, f'{key}.mp4'))
-    shapes, sheet = pack(key, list(trace(frames, origin, size)), origin, size)
+    scene = SCENES[key.split('-')[0]]
+    frames, origin, k, size = frames_of(os.path.join(OUT, f'{key}.mp4'), scene['crop'])
+    mask = scene.get('mask', os.path.join(OUT, f'{key}-mask.png'))
+    shapes, sheet = pack(key, list(trace(frames, origin, size, mask, scene.get('darker', False))), origin, size)
     check(key, frames, shapes, origin)
     print(key, f'train in {sum(1 for s in shapes if s)} of {len(frames)} frames, sheet {sheet}')
 
