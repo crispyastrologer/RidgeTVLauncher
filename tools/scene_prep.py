@@ -42,13 +42,15 @@ SOURCE = {'skyline-night': 'skyline-ref-3.jpg', 'sea-sunset': 'sea-ref-2.jpg', '
           'city-night': 'city-night-from-video.jpg', 'city-sunset': 'city-sunset-from-video.jpg',
           'city-dawn': 'city-dawn-from-video.jpg', 'outpost-day': 'outpost-day-from-video.jpg',
           'outpost-night': 'outpost-night-from-video.jpg', 'observatory-day': 'observatory-day-from-video.jpg',
-          'observatory-sunset': 'observatory-sunset-from-video.jpg', 'observatory-night': 'observatory-night-from-video.jpg'}
+          'observatory-sunset': 'observatory-sunset-from-video.jpg', 'observatory-night': 'observatory-night-from-video.jpg',
+          'coast-day': 'coast-day-from-video.jpg', 'coast-sunset': 'coast-sunset-from-video.jpg',
+          'coast-night': 'coast-night-from-video.jpg'}
 # Times of day that play a video (made by tools/scene_video.py; its first frame is the still above). Ridge draws
 # none of its own movement over them. Outpost's are cleaned of what Gemini got wrong (night: an aurora that faded
 # in and the snowcat's tracks; day: a ship that faded out on the water), and Observatory's night of two streaking
 # satellites; the Gemini takes are in set2/video (*-gemini.mp4).
 VIDEO = {'city-day', 'city-sunset', 'city-night', 'outpost-day', 'outpost-night', 'observatory-day', 'observatory-sunset',
-         'observatory-night'}
+         'observatory-night', 'coast-day', 'coast-sunset', 'coast-night'}
 # Cut-outs drawn by hand (white = in front of the clock), used as they are for every time of the scene, so all
 # four must share one framing. City is London (set2/video); its dawn is for now a still of the sunset video. The app cuts
 # them out of the clock rather than laying a still over it, so whatever moves there (the train) stays in front.

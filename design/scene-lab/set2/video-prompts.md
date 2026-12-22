@@ -123,3 +123,32 @@ Then add one of these, and end with: "Nothing else changes. The last frame must 
 - Night: `One small, faint satellite, a single point of light, glides slowly and steadily from the upper left to the
   upper right of the sky, high above the mesa, entering after the first second and leaving the picture before the
   last second. A few stars twinkle very gently. No aurora, no shooting stars, no glow in the sky.`
+
+## Coast
+
+Pictures: `originals/coast-day.jpg`, `coast-sunset.jpg`, `coast-night.jpg`. The clock sits in the sky over the
+headland, so the sky stays still; the movement is low down, on the sea and the weather mast.
+
+Shared start for all three:
+
+> Animate this exact illustration into a calm, seamlessly looping 8-second video. The camera is completely locked:
+> no pan, zoom, parallax or shake. Keep the composition, colours, lighting and painted texture exactly as they are;
+> do not add, remove, move or redraw anything except as described below. The cliffs, the headland, the rocks in
+> the foreground, the distant hills and the weather mast stay perfectly still. The sky and its clouds do not move.
+> No birds, no people, no text. The sea swells gently, small waves break softly at the foot of the cliffs and the
+> spray there drifts slowly. The little wind cups on the mast turn steadily. The red light at the top of the mast
+> blinks slowly, about once every two seconds.
+
+Then add one of these, and end with: "Nothing else changes. The last frame must match the first frame."
+
+- Day: `Add one small fishing boat, in the same flat painted style, far out on the sea. It sails in from the left
+  edge of the picture after the first second, moves slowly and steadily to the right, staying the same size, and
+  passes out of sight behind the big cliff before the last second. It never fades in or out: it only enters at the
+  edge and leaves behind the cliff. The sea is empty for the first and the last second.`
+- Sunset: `Add one small dark boat silhouette far out on the sea. It sails in from the left edge after the first
+  second, slowly to the right through the sun's reflection on the water, and passes out of sight behind the big
+  cliff before the last second. It never fades in or out. The sun stays exactly where it is and does not sink.`
+- Night: `Add one distant boat, shown only as a small warm light with a faint reflection on the water, far out on
+  the sea. It enters from the left edge after the first second, moves slowly to the right and passes out of sight
+  behind the big cliff before the last second. It never fades in or out. The stars stay still, with at most a very
+  gentle twinkle; no shooting stars.`
