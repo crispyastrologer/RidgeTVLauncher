@@ -75,7 +75,9 @@ object Tmdb {
         val q = java.net.URLEncoder.encode(title, "UTF-8")
         val json = get("https://api.themoviedb.org/3/search/movie?api_key=${BuildConfig.TMDB_KEY}&query=$q") ?: return null
         val results = runCatching { JSONObject(json).optJSONArray("results") }.getOrNull() ?: return null
-        fun key(s: String) = s.lowercase().filter { it.isLetterOrDigit() }
+        // "Four" and "4" count as the same (Disney+ says The Fantastic Four: First Steps, TMDB The Fantastic 4).
+        fun key(s: String) = NUMBERS.replace(s.lowercase()) { (NUMBER_WORDS.indexOf(it.value) + 1).toString() }
+            .filter { it.isLetterOrDigit() }
         val want = key(title)
         val match = (0 until results.length()).map { results.getJSONObject(it) }
             .filter { key(it.optString("title")) == want || key(it.optString("original_title")) == want }
@@ -84,6 +86,9 @@ object Tmdb {
             ?: match.optString("poster_path").takeIf { it.startsWith("/") } ?: return null
         return IMG + "w780" + path
     }
+
+    private val NUMBER_WORDS = listOf("one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten")
+    private val NUMBERS = Regex("""\b(?:one|two|three|four|five|six|seven|eight|nine|ten)\b""")
 
     private fun get(url: String): String? = runCatching {
         val c = URL(url).openConnection() as HttpURLConnection

@@ -28,7 +28,7 @@ object Scrobbler {
     val APPS = mapOf(IPLAYER to "BBC iPlayer", DISNEY to "Disney+", app.ridge.launcher.media.PrimeTitles.PACKAGE to "Prime Video")
 
     /** "Series 1: Episode 4", "S2 E5", "Season 2, Episode 3". */
-    private val SE = Regex("""(?:Series|Season|S)\s*(\d{1,2})\s*[:·.,\-]?\s*(?:Episode|Ep|E)\s*(\d{1,3})""", RegexOption.IGNORE_CASE)
+    private val SE = Regex("""(?:Series|Season|S)\s*(\d{1,2})\s*[:·.,\-]?\s*(?:(?:Episode|Ep|E)\s*|(?=\d{1,3}\.))(\d{1,3})""", RegexOption.IGNORE_CASE)
 
     /** What a playing title was matched to (null: no confident match), per profile and title. */
     private val matches = ConcurrentHashMap<String, Trakt.Match?>()

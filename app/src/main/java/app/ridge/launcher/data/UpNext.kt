@@ -34,8 +34,8 @@ data class UpNextItem(
  */
 object UpNext {
     private const val CACHE_MS = 12 * 60 * 60 * 1000L
-    /** "S1:E8", "S4 E7", "S3E5", "Series 1: Episode 1", "Season 2, Episode 3". */
-    private val SE = Regex("""(?:Series|Season|S)\s*(\d{1,2})\s*[:·.,\-]?\s*(?:Episode|Ep|E)\s*(\d{1,3})""", RegexOption.IGNORE_CASE)
+    /** "S1:E8", "S4 E7", "S3E5", "Series 1: Episode 1", "Season 2, Episode 3", and iPlayer's "Series 1: 2. Title". */
+    private val SE = Regex("""(?:Series|Season|S)\s*(\d{1,2})\s*[:·.,\-]?\s*(?:(?:Episode|Ep|E)\s*|(?=\d{1,3}\.))(\d{1,3})""", RegexOption.IGNORE_CASE)
 
     private data class Episode(val id: Long, val season: Int, val number: Int, val name: String, val airdate: String?, val image: String?)
     private data class Show(val name: String, val imdb: String?, val image: String?, val episodes: List<Episode>)
@@ -131,19 +131,24 @@ object UpNext {
         saveImage(context, ep?.let { "ep${it.id}" } ?: "show${item.title.lowercase().hashCode()}", url)
     }.getOrNull()
 
+    /** A studio's name in front of a film's title, as Disney+ sends some: "Marvel Studios' ", "Disney and Pixar's ". */
+    private val STUDIO = Regex("""^(?:Marvel Studios|Disney and Pixar|Disney Pixar|Disney|Pixar|Lucasfilm|DreamWorks)['’]s?\s+""", RegexOption.IGNORE_CASE)
+
     /** Films already looked up this run without a picture found, so each is asked for once. */
     private val filmTried = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
 
     /**
      * A film an app sent without a picture (Disney+ sends only the title and length): TMDB's backdrop for
-     * the film of exactly that title. Only the title leaves the TV. Kept on disk like episode pictures.
+     * the film of exactly that title, less a studio's name in front ("Marvel Studios' The Avengers"). A film
+     * opened but never played has no length, so only short clips are left out. Only the title leaves the TV.
+     * Kept on disk like episode pictures.
      */
     fun filmArt(context: Context, item: HistoryItem): String? = runCatching {
-        if (!item.subtitle.isNullOrBlank() || item.durationMs < 60 * 60_000L || !Tmdb.available) return null
+        if (!item.subtitle.isNullOrBlank() || item.durationMs in 1 until 20 * 60_000L || !Tmdb.available) return null
         val key = "film${item.title.lowercase().filter { it.isLetterOrDigit() }.hashCode().toLong() and 0xffffffffL}"
         File(File(context.filesDir, "art"), "upnext_$key.jpg").takeIf { it.exists() }?.let { return it.absolutePath }
         if (!filmTried.add(key)) return null
-        val url = Tmdb.filmBackdrop(item.title) ?: return null
+        val url = Tmdb.filmBackdrop(item.title) ?: STUDIO.find(item.title)?.let { Tmdb.filmBackdrop(item.title.substring(it.range.last + 1)) } ?: return null
         saveImage(context, key, url)
     }.getOrNull()
 
